@@ -1,0 +1,3261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GolfIQ</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d3b24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GolfIQ">
+<meta name="description" content="Your personal golf statistics analyzer — strokes gained, handicap tracking, and personalized practice plans.">
+
+<!-- Apple Touch Icons -->
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+
+<!-- Apple Splash Screens -->
+<meta name="apple-touch-startup-image" content="icons/splash.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  --green-dark: #0d3b24;
+  --green-main: #1a5c38;
+  --green-mid: #2d7a4f;
+  --green-light: #4CAF50;
+  --green-pale: #e8f5e9;
+  --gold: #c9a84c;
+  --gold-light: #f0d080;
+  --white: #ffffff;
+  --grey-100: #f8faf8;
+  --grey-200: #eef2ee;
+  --grey-300: #d4ddd4;
+  --grey-500: #8a9e8a;
+  --grey-700: #4a5a4a;
+  --red: #c0392b;
+  --red-light: #fdecea;
+  --orange: #e67e22;
+  --blue: #2980b9;
+  --text: #1a2a1a;
+  --shadow: 0 2px 12px rgba(0,0,0,0.1);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.15);
+  --radius: 12px;
+  --radius-sm: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--grey-100);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* NAV */
+#topnav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--green-dark);
+  box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+}
+.nav-inner {
+  max-width: 1200px; margin: 0 auto;
+  display: flex; align-items: center;
+  padding: 0 16px;
+}
+.nav-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.25rem; color: var(--gold);
+  padding: 12px 0; margin-right: 24px;
+  white-space: nowrap;
+}
+.nav-brand span { color: var(--white); }
+.nav-tabs {
+  display: flex; overflow-x: auto; gap: 2px;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 14px 16px;
+  background: none; border: none;
+  color: rgba(255,255,255,0.65);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+}
+.nav-tab:hover { color: #fff; }
+.nav-tab.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+/* MAIN */
+.main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+
+/* SECTION PANELS */
+.section { display: none; }
+.section.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem; color: var(--green-dark);
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--green-pale);
+}
+.card-subtitle {
+  font-size: 0.9rem; color: var(--grey-500);
+  margin-top: -10px; margin-bottom: 16px;
+}
+
+/* FORMS */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label {
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--grey-700); text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.form-group input, .form-group select {
+  padding: 9px 12px;
+  border: 1.5px solid var(--grey-300);
+  border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  background: var(--white);
+  transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none; border-color: var(--green-mid);
+}
+
+/* HOLE TABLE */
+.hole-table-wrap { overflow-x: auto; }
+.hole-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.hole-table th {
+  background: var(--green-dark);
+  color: var(--white); padding: 8px 6px;
+  text-align: center; font-weight: 600;
+  position: sticky; top: 0;
+  white-space: nowrap;
+}
+.hole-table td {
+  padding: 5px 4px; text-align: center;
+  border-bottom: 1px solid var(--grey-200);
+}
+.hole-table tr:nth-child(even) td { background: var(--grey-100); }
+.hole-table tr:hover td { background: var(--green-pale); }
+.hole-table td input, .hole-table td select {
+  width: 100%; padding: 4px;
+  border: 1px solid var(--grey-300);
+  border-radius: 3px; font-size: 0.78rem;
+  text-align: center;
+  background: transparent;
+}
+.hole-table td input:focus, .hole-table td select:focus {
+  outline: none; border-color: var(--green-mid);
+  background: #fff;
+}
+.hole-num {
+  font-weight: 700; color: var(--green-dark);
+  background: var(--green-pale) !important;
+}
+
+/* BUTTONS */
+.btn {
+  padding: 11px 24px;
+  border: none; border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: var(--green-main); color: #fff;
+}
+.btn-primary:hover { background: var(--green-mid); transform: translateY(-1px); }
+.btn-secondary {
+  background: var(--grey-200); color: var(--grey-700);
+}
+.btn-secondary:hover { background: var(--grey-300); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger:hover { background: #a93226; }
+.btn-gold { background: var(--gold); color: var(--green-dark); }
+.btn-gold:hover { background: var(--gold-light); }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+
+/* METRICS GRID */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+}
+.metric-card {
+  background: var(--grey-100);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  text-align: center;
+  border-left: 4px solid var(--green-light);
+  position: relative;
+}
+.metric-card.bad { border-left-color: var(--red); }
+.metric-card.avg { border-left-color: var(--orange); }
+.metric-value {
+  font-size: 1.8rem; font-weight: 700;
+  color: var(--green-dark); line-height: 1;
+}
+.metric-label {
+  font-size: 0.75rem; color: var(--grey-500);
+  margin-top: 4px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+.metric-sub {
+  font-size: 0.7rem; color: var(--grey-500); margin-top: 3px;
+}
+
+/* SG BARS */
+.sg-bar-container { margin-bottom: 20px; }
+.sg-bar-label {
+  display: flex; justify-content: space-between;
+  font-size: 0.85rem; margin-bottom: 4px;
+}
+.sg-bar-label span:first-child { font-weight: 600; }
+.sg-bar-wrap {
+  height: 28px; background: var(--grey-200);
+  border-radius: 14px; overflow: hidden;
+  position: relative;
+}
+.sg-bar-fill {
+  height: 100%; border-radius: 14px;
+  transition: width 0.5s ease;
+  display: flex; align-items: center;
+  padding: 0 10px;
+  font-size: 0.75rem; font-weight: 700; color: #fff;
+}
+.sg-pos { background: linear-gradient(90deg, var(--green-mid), var(--green-light)); }
+.sg-neg { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+.sg-interpretation {
+  font-size: 0.8rem; color: var(--grey-700);
+  margin-top: 6px; font-style: italic;
+}
+
+/* BADGE */
+.badge {
+  display: inline-block;
+  padding: 5px 14px; border-radius: 20px;
+  font-weight: 700; font-size: 0.85rem;
+  letter-spacing: 0.5px;
+}
+.badge-elite { background: #1a5c38; color: #fff; }
+.badge-above { background: var(--green-light); color: #fff; }
+.badge-average { background: var(--orange); color: #fff; }
+.badge-below { background: #e67e22; color: #fff; }
+.badge-struggling { background: var(--red); color: #fff; }
+
+/* TABLES */
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.data-table th {
+  background: var(--green-pale); color: var(--green-dark);
+  padding: 10px 12px; text-align: left;
+  font-weight: 700; border-bottom: 2px solid var(--green-light);
+}
+.data-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--grey-200);
+}
+.data-table tr:hover td { background: var(--green-pale); }
+.data-table .positive { color: var(--green-main); font-weight: 600; }
+.data-table .negative { color: var(--red); font-weight: 600; }
+.data-table .highlight { background: var(--gold-light) !important; }
+
+/* CANVAS CHARTS */
+canvas { display: block; max-width: 100%; }
+
+/* TIPS BOX */
+.tip-box {
+  background: var(--green-pale);
+  border-left: 4px solid var(--green-main);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 14px 16px;
+  margin-top: 16px;
+  font-size: 0.87rem; color: var(--green-dark);
+  line-height: 1.6;
+}
+.tip-box strong { color: var(--green-dark); }
+
+/* INSIGHT CARDS */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.insight-card {
+  background: linear-gradient(135deg, var(--green-dark), var(--green-mid));
+  color: #fff; border-radius: var(--radius);
+  padding: 20px;
+}
+.insight-card h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem; margin-bottom: 8px;
+  color: var(--gold);
+}
+.insight-card p { font-size: 0.85rem; line-height: 1.6; opacity: 0.9; }
+
+/* EMPTY STATE */
+.empty-state {
+  text-align: center; padding: 60px 20px;
+  color: var(--grey-500);
+}
+.empty-state .empty-icon {
+  font-size: 4rem; margin-bottom: 16px;
+}
+.empty-state h2 {
+  font-family: 'Playfair Display', serif;
+  color: var(--green-dark); margin-bottom: 10px;
+}
+.empty-state p { font-size: 0.9rem; line-height: 1.6; }
+
+/* TOOLTIP */
+[data-tooltip] { position: relative; cursor: help; }
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute; bottom: 120%; left: 50%;
+  transform: translateX(-50%);
+  background: var(--green-dark); color: #fff;
+  padding: 6px 10px; border-radius: 6px;
+  font-size: 0.75rem; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s; z-index: 200;
+  max-width: 220px; white-space: normal;
+  text-align: center; line-height: 1.4;
+}
+[data-tooltip]:hover::after { opacity: 1; }
+
+/* BENCHMARK TABLE */
+.bench-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.bench-table th {
+  background: var(--green-dark); color: #fff;
+  padding: 8px 10px; text-align: center;
+}
+.bench-table td {
+  padding: 8px 10px; text-align: center;
+  border-bottom: 1px solid var(--grey-200);
+}
+.bench-table .you-col {
+  background: var(--gold-light) !important;
+  font-weight: 700;
+}
+
+/* ROUND HISTORY */
+.history-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.history-table th {
+  background: var(--green-dark); color: #fff;
+  padding: 9px 10px; cursor: pointer;
+}
+.history-table th:hover { background: var(--green-mid); }
+.history-table td {
+  padding: 8px 10px; border-bottom: 1px solid var(--grey-200);
+}
+.history-table tr:hover td { background: var(--green-pale); }
+
+/* PRACTICE PLAN */
+.practice-item {
+  background: var(--white);
+  border: 2px solid var(--grey-200);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.practice-rank {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  background: var(--green-dark); color: var(--gold);
+  border-radius: 50%; font-weight: 700;
+  margin-bottom: 10px;
+}
+.practice-item h3 { font-size: 1rem; color: var(--green-dark); margin-bottom: 6px; }
+.practice-item p { font-size: 0.85rem; line-height: 1.6; color: var(--grey-700); }
+.target-metric {
+  display: inline-block;
+  background: var(--green-pale); color: var(--green-dark);
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 0.78rem; font-weight: 700; margin-top: 8px;
+}
+
+/* GLOSSARY */
+.glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.glossary-item {
+  background: var(--grey-100);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+.glossary-item strong {
+  display: block; color: var(--green-dark);
+  font-size: 0.9rem; margin-bottom: 4px;
+}
+.glossary-item p { font-size: 0.8rem; color: var(--grey-700); line-height: 1.5; }
+
+/* PRINT */
+@media print {
+  #topnav, .btn, .btn-row { display: none !important; }
+  .section { display: block !important; }
+  .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+}
+
+/* ===== MOBILE-FIRST RESPONSIVE ===== */
+
+/* Bottom tab bar for mobile */
+#bottom-nav {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+  background: var(--green-dark);
+  box-shadow: 0 -2px 16px rgba(0,0,0,0.3);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-tabs {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+.bottom-tab {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 2px 6px;
+  background: none; border: none;
+  color: rgba(255,255,255,0.55);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.6rem; font-weight: 600;
+  cursor: pointer;
+  border-top: 2px solid transparent;
+  transition: all 0.2s;
+  gap: 2px;
+}
+.bottom-tab .tab-icon { font-size: 1.2rem; line-height: 1; }
+.bottom-tab.active { color: var(--gold); border-top-color: var(--gold); }
+.bottom-tab:active { background: rgba(255,255,255,0.05); }
+
+/* Hole entry — card-based on mobile instead of table */
+.hole-cards { display: none; }
+.hole-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.hole-card-header {
+  background: var(--green-dark);
+  color: #fff;
+  padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.hole-card-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem; font-weight: 700;
+  color: var(--gold);
+}
+.hole-card-par {
+  font-size: 0.8rem; opacity: 0.8;
+}
+.hole-card-body {
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hole-card-field { display: flex; flex-direction: column; gap: 4px; }
+.hole-card-field label {
+  font-size: 0.7rem; font-weight: 700;
+  color: var(--grey-500); text-transform: uppercase; letter-spacing: 0.4px;
+}
+.hole-card-field input,
+.hole-card-field select {
+  padding: 10px 12px;
+  border: 1.5px solid var(--grey-300);
+  border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1rem; /* larger for fat fingers */
+  background: var(--white);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.hole-card-field input[type=number] { text-align: center; }
+.hole-card-field input:focus,
+.hole-card-field select:focus {
+  outline: none; border-color: var(--green-mid);
+  background: var(--green-pale);
+}
+.hole-card-score {
+  display: flex; gap: 8px; align-items: center;
+  grid-column: 1 / -1;
+}
+.hole-card-score .score-big {
+  font-size: 2rem; font-weight: 900;
+  font-family: 'Playfair Display', serif;
+  color: var(--green-dark);
+  width: 56px; text-align: center;
+  padding: 8px;
+  border: 2px solid var(--grey-300);
+  border-radius: var(--radius-sm);
+  -webkit-appearance: none; appearance: none;
+}
+.score-vs-par {
+  font-size: 0.85rem; color: var(--grey-500);
+}
+.hole-nav-row {
+  display: flex; gap: 8px; align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--grey-100);
+  border-top: 1px solid var(--grey-200);
+}
+.hole-progress {
+  font-size: 0.8rem; color: var(--grey-500); font-weight: 600;
+}
+.hole-dots {
+  display: flex; gap: 3px; flex-wrap: wrap;
+  justify-content: center;
+}
+.hole-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--grey-300);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.hole-dot.filled { background: var(--green-light); }
+.hole-dot.active { background: var(--green-dark); transform: scale(1.3); }
+
+/* Quick-tap buttons for common values */
+.quick-tap-row {
+  display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;
+}
+.quick-tap {
+  padding: 6px 12px;
+  border: 1.5px solid var(--grey-300);
+  border-radius: 20px;
+  background: var(--white);
+  font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; color: var(--grey-700);
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.quick-tap:active, .quick-tap.selected {
+  background: var(--green-main); color: #fff;
+  border-color: var(--green-main);
+}
+.quick-tap.bad-sel {
+  background: var(--red); color: #fff; border-color: var(--red);
+}
+
+@media (max-width: 768px) {
+  /* Hide desktop top nav tabs, show brand only */
+  #topnav .nav-tabs { display: none; }
+  .nav-brand { margin-right: 0; font-size: 1.1rem; }
+  .nav-inner { justify-content: space-between; }
+
+  /* Show bottom nav */
+  #bottom-nav { display: block; }
+
+  /* Push content above bottom nav */
+  .main { padding: 16px 12px 90px; }
+
+  .card { padding: 14px; border-radius: 10px; margin-bottom: 14px; }
+  .card-title { font-size: 1.1rem; }
+
+  /* Forms: single column */
+  .form-grid { grid-template-columns: 1fr; gap: 10px; }
+
+  /* Bigger tap targets on all form inputs */
+  .form-group input, .form-group select {
+    padding: 13px 14px;
+    font-size: 1rem;
+    border-radius: 8px;
+  }
+
+  /* Metrics: 2 col */
+  .metrics-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric-card { padding: 12px 10px; }
+  .metric-value { font-size: 1.5rem; }
+  .metric-label { font-size: 0.68rem; }
+
+  /* Show card-based hole entry, hide table */
+  .hole-table-wrap { display: none; }
+  .hole-cards { display: block; }
+
+  /* Buttons: full width on mobile */
+  .btn-row { flex-direction: column; gap: 8px; }
+  .btn-row .btn { width: 100%; text-align: center; padding: 14px; font-size: 1rem; }
+
+  /* Tables: smaller text, allow scroll */
+  .data-table { font-size: 0.78rem; }
+  .data-table th, .data-table td { padding: 7px 8px; }
+
+  .bench-table { font-size: 0.72rem; }
+  .bench-table th, .bench-table td { padding: 6px 5px; }
+
+  .history-table { font-size: 0.75rem; }
+  .history-table th, .history-table td { padding: 7px 6px; }
+
+  /* SG bars */
+  .sg-bar-label { font-size: 0.8rem; }
+  .sg-interpretation { font-size: 0.75rem; }
+
+  /* Two col: stack on mobile */
+  .two-col { grid-template-columns: 1fr; gap: 14px; }
+
+  /* Tee chips bigger */
+  .tee-chip { padding: 6px 12px; font-size: 0.8rem; }
+
+  /* Course selected banner wrap */
+  .course-selected-banner { flex-wrap: wrap; font-size: 0.8rem; }
+
+  /* Summary week */
+  .summary-week { padding: 16px; }
+  .summary-week p { font-size: 0.85rem; }
+
+  /* Glossary: single col */
+  .glossary-grid { grid-template-columns: 1fr; }
+
+  /* Insight grid: single col */
+  .insight-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 380px) {
+  .bottom-tab { font-size: 0.52rem; padding: 7px 1px 5px; }
+  .bottom-tab .tab-icon { font-size: 1.05rem; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric-value { font-size: 1.35rem; }
+}
+
+/* ANIMATIONS */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.section.active { animation: fadeIn 0.3s ease; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-spin {
+  width: 24px; height: 24px; border: 3px solid var(--grey-200);
+  border-top-color: var(--green-main); border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 20px auto;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media(max-width:768px){ .two-col { grid-template-columns: 1fr; } }
+
+.summary-week {
+  background: linear-gradient(135deg, #0d3b24 0%, #1a5c38 100%);
+  color: #fff; border-radius: var(--radius);
+  padding: 24px; margin-bottom: 20px;
+}
+.summary-week h2 {
+  font-family: 'Playfair Display', serif;
+  color: var(--gold); margin-bottom: 8px;
+}
+.summary-week p { font-size: 0.9rem; line-height: 1.7; opacity: 0.9; }
+
+/* COURSE SEARCH */
+.course-search-wrap {
+  grid-column: 1 / -1;
+  position: relative;
+}
+.course-search-box {
+  display: flex; gap: 8px; align-items: flex-end;
+}
+.course-search-box input {
+  flex: 1;
+}
+.course-results {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 200;
+  background: #fff;
+  border: 1.5px solid var(--green-mid);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  max-height: 280px; overflow-y: auto;
+  margin-top: 4px;
+}
+.course-result-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--grey-200);
+  transition: background 0.15s;
+}
+.course-result-item:last-child { border-bottom: none; }
+.course-result-item:hover { background: var(--green-pale); }
+.course-result-name {
+  font-weight: 600; font-size: 0.88rem; color: var(--green-dark);
+}
+.course-result-meta {
+  font-size: 0.76rem; color: var(--grey-500); margin-top: 2px;
+}
+.course-result-tees {
+  display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap;
+}
+.tee-chip {
+  padding: 2px 8px; border-radius: 20px;
+  font-size: 0.72rem; font-weight: 700; cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.15s;
+}
+.tee-black { background: #222; color: #fff; }
+.tee-blue  { background: #2980b9; color: #fff; }
+.tee-white { background: #f5f5f5; color: #333; border-color: #ccc; }
+.tee-gold  { background: var(--gold); color: var(--green-dark); }
+.tee-red   { background: #c0392b; color: #fff; }
+.tee-chip:hover { opacity: 0.8; transform: scale(1.05); }
+.course-selected-banner {
+  background: var(--green-pale);
+  border: 1.5px solid var(--green-light);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.85rem; color: var(--green-dark);
+  margin-top: 8px;
+}
+.course-selected-banner strong { font-size: 0.95rem; }
+.course-clear-btn {
+  margin-left: auto; background: none; border: none;
+  color: var(--grey-500); cursor: pointer; font-size: 1rem;
+  padding: 2px 6px; border-radius: 4px;
+}
+.course-clear-btn:hover { background: var(--grey-200); }
+.search-loading { padding: 12px 14px; color: var(--grey-500); font-size: 0.85rem; }
+.no-results { padding: 12px 14px; color: var(--grey-500); font-size: 0.85rem; }
+.ghin-note {
+  font-size: 0.72rem; color: var(--grey-500);
+  margin-top: 4px; font-style: italic;
+}
+
+/* MY COURSES */
+.my-courses-list { display: flex; flex-direction: column; gap: 12px; }
+.saved-course-card {
+  background: var(--grey-100);
+  border: 1.5px solid var(--grey-200);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.saved-course-card:hover { border-color: var(--green-light); }
+.saved-course-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--white);
+  cursor: pointer;
+  gap: 10px;
+}
+.saved-course-name {
+  font-weight: 700; font-size: 0.95rem; color: var(--green-dark);
+}
+.saved-course-meta {
+  font-size: 0.78rem; color: var(--grey-500); margin-top: 2px;
+}
+.saved-course-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.saved-course-body {
+  padding: 0 16px 14px;
+  border-top: 1px solid var(--grey-200);
+}
+.hole-par-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+}
+.hole-par-cell {
+  text-align: center;
+}
+.hole-par-cell .hpc-num {
+  font-size: 0.65rem; color: var(--grey-500); font-weight: 600;
+}
+.hole-par-cell select {
+  width: 100%; padding: 4px 2px;
+  border: 1.5px solid var(--grey-300);
+  border-radius: 4px;
+  font-size: 0.8rem; text-align: center;
+  background: var(--white);
+  -webkit-appearance: none; appearance: none;
+  cursor: pointer;
+}
+.hole-par-cell select:focus { outline: none; border-color: var(--green-mid); }
+.hole-par-cell select.par3 { background: #e3f2fd; color: #1565c0; }
+.hole-par-cell select.par5 { background: #f3e5f5; color: #6a1b9a; }
+.hole-par-cell select.par4 { background: var(--green-pale); color: var(--green-dark); }
+.par-row-label {
+  font-size: 0.7rem; color: var(--grey-500); font-weight: 700;
+  text-transform: uppercase; margin-top: 10px; margin-bottom: 4px;
+}
+.course-tee-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.course-tee-pill {
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 0.75rem; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s;
+  border: 1.5px solid transparent;
+}
+.course-tee-pill:hover { opacity: 0.8; }
+.saved-course-card .rounds-played {
+  font-size: 0.72rem; color: var(--grey-500);
+  margin-top: 6px;
+}
+.use-course-btn {
+  background: var(--green-main); color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  padding: 7px 14px; font-size: 0.82rem; font-weight: 700;
+  cursor: pointer; transition: background 0.2s;
+  white-space: nowrap;
+}
+.use-course-btn:hover { background: var(--green-mid); }
+</style>
+</head>
+<body>
+
+<nav id="topnav">
+  <div class="nav-inner">
+    <div class="nav-brand">⛳ <span>Golf</span>IQ</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showSection('dashboard')">Dashboard</button>
+      <button class="nav-tab" onclick="showSection('enter')">Enter Round</button>
+      <button class="nav-tab" onclick="showSection('mycourses')">My Courses</button>
+      <button class="nav-tab" onclick="showSection('ironplay')">Iron Play</button>
+      <button class="nav-tab" onclick="showSection('teeshots')">Tee Shots</button>
+      <button class="nav-tab" onclick="showSection('putting')">Putting</button>
+      <button class="nav-tab" onclick="showSection('trends')">Trends</button>
+      <button class="nav-tab" onclick="showSection('practice')">Practice Plan</button>
+      <button class="nav-tab" onclick="showSection('glossary')">Glossary</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav id="bottom-nav">
+  <div class="bottom-tabs">
+    <button class="bottom-tab active" onclick="showSection('dashboard')">
+      <span class="tab-icon">📊</span>Home
+    </button>
+    <button class="bottom-tab" onclick="showSection('enter')">
+      <span class="tab-icon">✏️</span>Enter
+    </button>
+    <button class="bottom-tab" onclick="showSection('mycourses')">
+      <span class="tab-icon">🏌️</span>Courses
+    </button>
+    <button class="bottom-tab" onclick="showSection('ironplay')">
+      <span class="tab-icon">🎯</span>Irons
+    </button>
+    <button class="bottom-tab" onclick="showSection('teeshots')">
+      <span class="tab-icon">💨</span>Tee
+    </button>
+    <button class="bottom-tab" onclick="showSection('putting')">
+      <span class="tab-icon">⛳</span>Putt
+    </button>
+    <button class="bottom-tab" onclick="showSection('trends')">
+      <span class="tab-icon">📈</span>Trends
+    </button>
+    <button class="bottom-tab" onclick="showSection('practice')">
+      <span class="tab-icon">💪</span>Plan
+    </button>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div id="section-dashboard" class="section active">
+  <div id="dashboard-content"></div>
+</div>
+
+<!-- ENTER ROUND -->
+<div id="section-enter" class="section">
+  <div class="card">
+    <div class="card-title">⛳ Enter New Round</div>
+    <div class="form-grid" id="round-info-form">
+
+      <!-- COURSE SEARCH spans full width -->
+      <div class="form-group course-search-wrap">
+        <label>Search Course <span class="ghin-note">(mock data — swap for GHIN API when ready)</span></label>
+        <div class="course-search-box">
+          <input type="text" id="course-search-input" placeholder="Type course name or city…" autocomplete="off" oninput="courseSearchInput()" />
+          <button class="btn btn-secondary btn-sm" onclick="clearCourseSelection()" title="Clear">✕</button>
+        </div>
+        <div id="course-results" class="course-results" style="display:none"></div>
+        <div id="course-selected-banner" style="display:none" class="course-selected-banner">
+          <span>✅ <strong id="banner-name"></strong> — <span id="banner-tee"></span> tees &nbsp;|&nbsp; Rating: <strong id="banner-rating"></strong> &nbsp;|&nbsp; Slope: <strong id="banner-slope"></strong> &nbsp;|&nbsp; Par: <strong id="banner-par"></strong></span>
+          <button class="course-clear-btn" onclick="clearCourseSelection()" title="Change course">✕</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Player Name</label>
+        <input type="text" id="f-player" placeholder="Your name" />
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="f-date" />
+      </div>
+      <div class="form-group">
+        <label>Course Name <span style="font-weight:400;color:var(--grey-500)">(auto-filled)</span></label>
+        <input type="text" id="f-course" placeholder="Auto-filled from search, or type manually" onblur="tryLoadRememberedCourse()" />
+      </div>
+      <div class="form-group">
+        <label>Course Rating <span style="font-weight:400;color:var(--grey-500)">(auto-filled)</span></label>
+        <input type="number" id="f-rating" placeholder="72.1" step="0.1" min="60" max="80" />
+      </div>
+      <div class="form-group">
+        <label>Slope Rating <span style="font-weight:400;color:var(--grey-500)">(auto-filled)</span></label>
+        <input type="number" id="f-slope" placeholder="113" min="55" max="155" />
+      </div>
+      <div class="form-group">
+        <label>Course Par <span style="font-weight:400;color:var(--grey-500)">(auto-filled)</span></label>
+        <input type="number" id="f-par" placeholder="72" min="68" max="74" />
+      </div>
+      <div class="form-group">
+        <label>Tees Played <span style="font-weight:400;color:var(--grey-500)">(auto-filled)</span></label>
+        <select id="f-tees" onchange="tryLoadRememberedCourse()">
+          <option>Black</option><option>Blue</option><option selected>White</option>
+          <option>Gold</option><option>Red</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Weather</label>
+        <select id="f-weather">
+          <option>Calm</option><option>Windy</option><option>Rainy</option>
+          <option>Hot</option><option>Cold</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Hole-by-Hole Data</div>
+    <div class="card-subtitle">Fill in data for all 18 holes. GIR is auto-suggested based on strokes and par.</div>
+    <div class="hole-table-wrap">
+      <table class="hole-table" id="hole-table">
+        <thead>
+          <tr>
+            <th>Hole</th>
+            <th>Par</th>
+            <th>H/Cap<br>Index</th>
+            <th>Strokes</th>
+            <th>Fairway</th>
+            <th>GIR</th>
+            <th>Putts</th>
+            <th>Sand<br>Save</th>
+            <th>Penalty</th>
+            <th>Scramble<br>Att</th>
+            <th>Scramble<br>Suc</th>
+            <th>U&D<br>Att</th>
+            <th>U&D<br>Suc</th>
+            <th>Drive<br>Yds</th>
+          </tr>
+        </thead>
+        <tbody id="hole-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- MOBILE HOLE CARDS -->
+    <div class="hole-cards" id="hole-cards-container">
+      <!-- Hole progress dots -->
+      <div style="padding:4px 0 12px">
+        <div class="hole-dots" id="hole-dots"></div>
+      </div>
+      <!-- Single hole card shown at a time -->
+      <div id="mobile-hole-card"></div>
+      <!-- Navigation row -->
+      <div class="hole-nav-row">
+        <button class="btn btn-secondary btn-sm" onclick="mobileHoleNav(-1)">← Prev</button>
+        <span class="hole-progress" id="hole-progress-label">Hole 1 of 18</span>
+        <button class="btn btn-primary btn-sm" onclick="mobileHoleNav(1)">Next →</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveRound()">💾 Save Round</button>
+      <button class="btn btn-secondary" onclick="clearForm()">🔄 Clear Form</button>
+      <button class="btn btn-gold" onclick="fillSampleRound()">🎯 Load Sample Round</button>
+    </div>
+  </div>
+</div>
+
+<!-- IRON PLAY -->
+<div id="section-ironplay" class="section">
+  <div id="ironplay-content"></div>
+</div>
+
+<!-- TEE SHOTS -->
+<div id="section-teeshots" class="section">
+  <div id="teeshots-content"></div>
+</div>
+
+<!-- PUTTING -->
+<div id="section-putting" class="section">
+  <div id="putting-content"></div>
+</div>
+
+<!-- TRENDS -->
+<div id="section-trends" class="section">
+  <div id="trends-content"></div>
+</div>
+
+<!-- PRACTICE PLAN -->
+<div id="section-practice" class="section">
+  <div id="practice-content"></div>
+</div>
+
+<!-- MY COURSES -->
+<div id="section-mycourses" class="section">
+  <div id="mycourses-content"></div>
+</div>
+
+<!-- GLOSSARY -->
+<div id="section-glossary" class="section">
+  <div class="card">
+    <div class="card-title">📖 Golf Statistics Glossary</div>
+    <div class="glossary-grid">
+      <div class="glossary-item"><strong>Strokes Gained (SG)</strong><p>A metric comparing your performance to a baseline golfer. Positive = better than baseline, negative = worse. Developed by PGA Tour analytics.</p></div>
+      <div class="glossary-item"><strong>SG: Putting (SGP)</strong><p>How many putts you saved or lost versus a scratch golfer at the same distances. Based on expected putts from various distances.</p></div>
+      <div class="glossary-item"><strong>SG: Tee-to-Green (SGTG)</strong><p>Combined strokes gained from tee shots, approach shots, and around-the-green shots — everything except putting.</p></div>
+      <div class="glossary-item"><strong>SG: Off the Tee (SGOT)</strong><p>How many strokes you gain or lose on tee shots compared to a baseline, factoring distance and accuracy.</p></div>
+      <div class="glossary-item"><strong>SG: Approach (SGA)</strong><p>Strokes gained on approach shots into the green, measured by where your ball ends up vs where a baseline player would be.</p></div>
+      <div class="glossary-item"><strong>SG: Around the Green (SGATG)</strong><p>Strokes gained on shots within 30 yards of the green, including chips, pitches, and bunker shots.</p></div>
+      <div class="glossary-item"><strong>GIR (Green in Regulation)</strong><p>Hitting the green in the expected number of strokes: par minus 2 for putts. Par 3 = 1 shot, Par 4 = 2 shots, Par 5 = 3 shots.</p></div>
+      <div class="glossary-item"><strong>Scrambling</strong><p>The percentage of times you miss the GIR but still make par or better. A key measure of short game effectiveness.</p></div>
+      <div class="glossary-item"><strong>Up and Down</strong><p>Getting the ball in the hole in 2 strokes from off the green. Includes one chip/pitch and one putt.</p></div>
+      <div class="glossary-item"><strong>Sand Save</strong><p>Making par or better after your ball lands in a greenside bunker. Involves one bunker shot and one putt ideally.</p></div>
+      <div class="glossary-item"><strong>Course Rating</strong><p>The expected score a scratch golfer would shoot on a course under normal conditions. Usually close to par.</p></div>
+      <div class="glossary-item"><strong>Slope Rating</strong><p>A measure of course difficulty for bogey golfers relative to scratch. Ranges 55–155, with 113 being "standard."</p></div>
+      <div class="glossary-item"><strong>Handicap Differential</strong><p>Calculated as: (113 ÷ Slope) × (Adjusted Score − Course Rating). Used to calculate your handicap index.</p></div>
+      <div class="glossary-item"><strong>Handicap Index</strong><p>Your portable measure of playing ability. Calculated using the best 8 of your last 20 differentials, multiplied by 0.96.</p></div>
+      <div class="glossary-item"><strong>Course Handicap</strong><p>The actual strokes you receive at a specific course. = Index × (Slope ÷ 113) + (Course Rating − Par).</p></div>
+      <div class="glossary-item"><strong>Putts per GIR</strong><p>Average putts taken on holes where you hit the green in regulation. The most important putting benchmark — tour average is ~1.83.</p></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<script>
+// ========== COURSE DATABASE (mock — replace searchGHIN() for live API) ==========
+// Each course has: name, city, state, tees: [{name, rating, slope, par}]
+const COURSE_DB = [
+  { name:"Pebble Beach Golf Links", city:"Pebble Beach", state:"CA", tees:[
+    {name:"Black",rating:75.5,slope:145,par:72},{name:"Blue",rating:74.7,slope:143,par:72},
+    {name:"White",rating:72.6,slope:138,par:72}]},
+  { name:"Augusta National Golf Club", city:"Augusta", state:"GA", tees:[
+    {name:"Black",rating:76.2,slope:148,par:72},{name:"Blue",rating:74.5,slope:144,par:72}]},
+  { name:"Torrey Pines (South)", city:"La Jolla", state:"CA", tees:[
+    {name:"Black",rating:75.8,slope:144,par:72},{name:"Blue",rating:74.6,slope:141,par:72},
+    {name:"White",rating:72.1,slope:136,par:72}]},
+  { name:"Torrey Pines (North)", city:"La Jolla", state:"CA", tees:[
+    {name:"Blue",rating:72.4,slope:133,par:72},{name:"White",rating:70.2,slope:128,par:72}]},
+  { name:"Bethpage Black", city:"Farmingdale", state:"NY", tees:[
+    {name:"Black",rating:76.6,slope:148,par:71},{name:"Blue",rating:73.3,slope:140,par:71},
+    {name:"White",rating:71.2,slope:135,par:71}]},
+  { name:"TPC Sawgrass (Stadium)", city:"Ponte Vedra Beach", state:"FL", tees:[
+    {name:"Black",rating:76.8,slope:147,par:72},{name:"Blue",rating:74.9,slope:144,par:72},
+    {name:"White",rating:72.8,slope:136,par:72}]},
+  { name:"Pinehurst No. 2", city:"Pinehurst", state:"NC", tees:[
+    {name:"Black",rating:76.4,slope:148,par:70},{name:"Blue",rating:74.4,slope:142,par:70},
+    {name:"White",rating:71.5,slope:134,par:70}]},
+  { name:"Whistling Straits", city:"Haven", state:"WI", tees:[
+    {name:"Black",rating:76.9,slope:151,par:72},{name:"Blue",rating:74.9,slope:146,par:72}]},
+  { name:"Erin Hills", city:"Erin", state:"WI", tees:[
+    {name:"Black",rating:76.8,slope:152,par:72},{name:"Blue",rating:74.3,slope:145,par:72},
+    {name:"White",rating:71.9,slope:136,par:72}]},
+  { name:"Oakmont Country Club", city:"Oakmont", state:"PA", tees:[
+    {name:"Black",rating:77.2,slope:155,par:70},{name:"Blue",rating:74.5,slope:147,par:70}]},
+  { name:"Shinnecock Hills", city:"Southampton", state:"NY", tees:[
+    {name:"Black",rating:76.5,slope:147,par:70},{name:"Blue",rating:74.0,slope:143,par:70}]},
+  { name:"Merion Golf Club (East)", city:"Ardmore", state:"PA", tees:[
+    {name:"Blue",rating:74.9,slope:145,par:70},{name:"White",rating:72.3,slope:138,par:70}]},
+  { name:"Riviera Country Club", city:"Pacific Palisades", state:"CA", tees:[
+    {name:"Black",rating:75.7,slope:143,par:71},{name:"Blue",rating:74.2,slope:139,par:71}]},
+  { name:"Muirfield Village Golf Club", city:"Dublin", state:"OH", tees:[
+    {name:"Black",rating:76.3,slope:148,par:72},{name:"Blue",rating:74.3,slope:143,par:72},
+    {name:"White",rating:71.8,slope:135,par:72}]},
+  { name:"Shadow Creek", city:"North Las Vegas", state:"NV", tees:[
+    {name:"Black",rating:75.4,slope:143,par:72},{name:"Blue",rating:73.2,slope:138,par:72}]},
+  { name:"Bandon Dunes", city:"Bandon", state:"OR", tees:[
+    {name:"Black",rating:74.3,slope:142,par:72},{name:"Blue",rating:72.9,slope:138,par:72},
+    {name:"White",rating:71.0,slope:131,par:72}]},
+  { name:"Pacific Dunes", city:"Bandon", state:"OR", tees:[
+    {name:"Blue",rating:73.5,slope:143,par:71},{name:"White",rating:71.2,slope:136,par:71}]},
+  { name:"Spyglass Hill Golf Course", city:"Pebble Beach", state:"CA", tees:[
+    {name:"Blue",rating:75.4,slope:148,par:72},{name:"White",rating:73.1,slope:143,par:72}]},
+  { name:"Poppy Hills Golf Course", city:"Pebble Beach", state:"CA", tees:[
+    {name:"Blue",rating:73.2,slope:140,par:72},{name:"White",rating:71.0,slope:134,par:72}]},
+  { name:"Chambers Bay", city:"University Place", state:"WA", tees:[
+    {name:"Black",rating:76.1,slope:149,par:70},{name:"Blue",rating:73.8,slope:143,par:70}]},
+  { name:"Sawgrass Country Club", city:"Ponte Vedra Beach", state:"FL", tees:[
+    {name:"Blue",rating:73.5,slope:139,par:72},{name:"White",rating:71.4,slope:133,par:72}]},
+  { name:"Bay Hill Club & Lodge", city:"Orlando", state:"FL", tees:[
+    {name:"Black",rating:75.9,slope:148,par:72},{name:"Blue",rating:73.8,slope:143,par:72},
+    {name:"White",rating:71.5,slope:135,par:72}]},
+  { name:"The Bear's Club", city:"Jupiter", state:"FL", tees:[
+    {name:"Blue",rating:75.0,slope:146,par:72},{name:"White",rating:72.6,slope:138,par:72}]},
+  { name:"Congressional Country Club (Blue)", city:"Bethesda", state:"MD", tees:[
+    {name:"Black",rating:77.0,slope:149,par:72},{name:"Blue",rating:74.8,slope:144,par:72}]},
+  { name:"Harbour Town Golf Links", city:"Hilton Head Island", state:"SC", tees:[
+    {name:"Blue",rating:74.0,slope:136,par:71},{name:"White",rating:71.8,slope:130,par:71}]},
+  { name:"Kiawah Island (Ocean Course)", city:"Kiawah Island", state:"SC", tees:[
+    {name:"Black",rating:77.3,slope:152,par:72},{name:"Blue",rating:74.7,slope:145,par:72},
+    {name:"White",rating:72.1,slope:137,par:72}]},
+  { name:"Firestone Country Club (South)", city:"Akron", state:"OH", tees:[
+    {name:"Black",rating:75.3,slope:141,par:70},{name:"Blue",rating:73.1,slope:136,par:70}]},
+  { name:"Valhalla Golf Club", city:"Louisville", state:"KY", tees:[
+    {name:"Black",rating:76.0,slope:148,par:72},{name:"Blue",rating:73.9,slope:142,par:72}]},
+  { name:"Southern Hills Country Club", city:"Tulsa", state:"OK", tees:[
+    {name:"Blue",rating:74.6,slope:140,par:70},{name:"White",rating:72.0,slope:133,par:70}]},
+  { name:"East Lake Golf Club", city:"Atlanta", state:"GA", tees:[
+    {name:"Blue",rating:74.2,slope:138,par:70},{name:"White",rating:72.0,slope:132,par:70}]},
+  { name:"Winged Foot Golf Club (West)", city:"Mamaroneck", state:"NY", tees:[
+    {name:"Black",rating:76.3,slope:147,par:70},{name:"Blue",rating:74.2,slope:141,par:70}]},
+  { name:"Medinah Country Club (No. 3)", city:"Medinah", state:"IL", tees:[
+    {name:"Black",rating:76.7,slope:148,par:72},{name:"Blue",rating:74.4,slope:142,par:72}]},
+  { name:"The Country Club (Brookline)", city:"Brookline", state:"MA", tees:[
+    {name:"Blue",rating:74.5,slope:143,par:70},{name:"White",rating:71.9,slope:136,par:70}]},
+  { name:"Hazeltine National Golf Club", city:"Chaska", state:"MN", tees:[
+    {name:"Black",rating:75.5,slope:145,par:72},{name:"Blue",rating:73.5,slope:140,par:72}]},
+  { name:"Quail Hollow Club", city:"Charlotte", state:"NC", tees:[
+    {name:"Black",rating:76.2,slope:148,par:72},{name:"Blue",rating:74.0,slope:143,par:72}]},
+  { name:"Cherry Hills Country Club", city:"Englewood", state:"CO", tees:[
+    {name:"Blue",rating:73.6,slope:135,par:71},{name:"White",rating:71.2,slope:129,par:71}]},
+  { name:"Interlachen Country Club", city:"Edina", state:"MN", tees:[
+    {name:"Blue",rating:73.9,slope:138,par:70},{name:"White",rating:71.5,slope:132,par:70}]},
+  { name:"Prairie Dunes Country Club", city:"Hutchinson", state:"KS", tees:[
+    {name:"Blue",rating:72.8,slope:140,par:70},{name:"White",rating:70.5,slope:133,par:70}]},
+  { name:"Crooked Stick Golf Club", city:"Carmel", state:"IN", tees:[
+    {name:"Blue",rating:75.2,slope:143,par:72},{name:"White",rating:72.7,slope:136,par:72}]},
+  { name:"Bellerive Country Club", city:"St. Louis", state:"MO", tees:[
+    {name:"Blue",rating:75.1,slope:143,par:70},{name:"White",rating:72.4,slope:136,par:70}]},
+  { name:"Colonial Country Club", city:"Fort Worth", state:"TX", tees:[
+    {name:"Blue",rating:73.5,slope:132,par:70},{name:"White",rating:71.2,slope:126,par:70}]},
+  { name:"TPC Scottsdale (Stadium)", city:"Scottsdale", state:"AZ", tees:[
+    {name:"Black",rating:74.8,slope:143,par:71},{name:"Blue",rating:73.0,slope:138,par:71},
+    {name:"White",rating:70.5,slope:128,par:71}]},
+  { name:"TPC San Antonio (AT&T Oaks)", city:"San Antonio", state:"TX", tees:[
+    {name:"Black",rating:75.5,slope:145,par:72},{name:"Blue",rating:73.2,slope:139,par:72}]},
+  { name:"Waialae Country Club", city:"Honolulu", state:"HI", tees:[
+    {name:"Blue",rating:73.5,slope:136,par:70},{name:"White",rating:71.2,slope:129,par:70}]},
+  { name:"Kapalua (Plantation Course)", city:"Lahaina", state:"HI", tees:[
+    {name:"Black",rating:75.8,slope:142,par:73},{name:"Blue",rating:73.8,slope:136,par:73}]},
+  { name:"Sedgefield Country Club", city:"Greensboro", state:"NC", tees:[
+    {name:"Blue",rating:72.4,slope:130,par:70},{name:"White",rating:70.1,slope:124,par:70}]},
+  { name:"Hilton Head National Golf Club", city:"Bluffton", state:"SC", tees:[
+    {name:"Blue",rating:72.8,slope:133,par:72},{name:"White",rating:70.4,slope:126,par:72},
+    {name:"Red",rating:68.1,slope:117,par:72}]},
+  { name:"Cog Hill Golf & Country Club (No. 4)", city:"Lemont", state:"IL", tees:[
+    {name:"Blue",rating:74.0,slope:142,par:72},{name:"White",rating:71.4,slope:134,par:72}]},
+  { name:"The Golf Club of Georgia", city:"Alpharetta", state:"GA", tees:[
+    {name:"Black",rating:74.6,slope:141,par:72},{name:"Blue",rating:72.2,slope:135,par:72},
+    {name:"White",rating:70.0,slope:127,par:72}]},
+  { name:"Westchester Country Club", city:"Rye", state:"NY", tees:[
+    {name:"Blue",rating:73.2,slope:131,par:71},{name:"White",rating:71.0,slope:125,par:71}]},
+  { name:"Caves Valley Golf Club", city:"Owings Mills", state:"MD", tees:[
+    {name:"Blue",rating:74.5,slope:140,par:72},{name:"White",rating:72.1,slope:134,par:72}]},
+  { name:"Desert Mountain (Cochise)", city:"Scottsdale", state:"AZ", tees:[
+    {name:"Black",rating:74.1,slope:138,par:72},{name:"Blue",rating:71.8,slope:131,par:72}]},
+  { name:"Troon North (Monument)", city:"Scottsdale", state:"AZ", tees:[
+    {name:"Black",rating:74.6,slope:147,par:72},{name:"Blue",rating:72.4,slope:140,par:72},
+    {name:"White",rating:70.0,slope:131,par:72}]},
+  { name:"We-Ko-Pa Golf Club (Saguaro)", city:"Fort McDowell", state:"AZ", tees:[
+    {name:"Black",rating:73.9,slope:142,par:72},{name:"Blue",rating:71.7,slope:135,par:72}]},
+  { name:"Wolf Creek Golf Club", city:"Mesquite", state:"NV", tees:[
+    {name:"Black",rating:74.0,slope:140,par:72},{name:"Blue",rating:71.5,slope:132,par:72}]},
+  { name:"Paiute Golf Resort (Sun Mountain)", city:"Las Vegas", state:"NV", tees:[
+    {name:"Black",rating:74.3,slope:138,par:72},{name:"Blue",rating:72.0,slope:131,par:72}]},
+  { name:"TPC Las Vegas", city:"Las Vegas", state:"NV", tees:[
+    {name:"Black",rating:72.5,slope:133,par:71},{name:"Blue",rating:70.2,slope:126,par:71}]},
+  { name:"Pelican Hill Golf Club (Ocean North)", city:"Newport Coast", state:"CA", tees:[
+    {name:"Black",rating:73.9,slope:139,par:71},{name:"Blue",rating:72.0,slope:133,par:71}]},
+  { name:"Terranea Resort (Links)", city:"Rancho Palos Verdes", state:"CA", tees:[
+    {name:"Blue",rating:71.2,slope:128,par:71},{name:"White",rating:69.0,slope:122,par:71}]},
+  { name:"Trump National Golf Club LA", city:"Rancho Palos Verdes", state:"CA", tees:[
+    {name:"Black",rating:75.2,slope:143,par:71},{name:"Blue",rating:73.1,slope:137,par:71}]},
+  { name:"Pasatiempo Golf Club", city:"Santa Cruz", state:"CA", tees:[
+    {name:"Blue",rating:73.6,slope:140,par:71},{name:"White",rating:71.4,slope:133,par:71}]},
+  { name:"Half Moon Bay (Old Course)", city:"Half Moon Bay", state:"CA", tees:[
+    {name:"Blue",rating:72.1,slope:130,par:72},{name:"White",rating:70.0,slope:124,par:72}]},
+  { name:"Pelican Hill (Ocean South)", city:"Newport Coast", state:"CA", tees:[
+    {name:"Black",rating:74.3,slope:141,par:71},{name:"Blue",rating:72.4,slope:135,par:71}]},
+  { name:"Reflection Bay Golf Club", city:"Henderson", state:"NV", tees:[
+    {name:"Blue",rating:73.1,slope:134,par:72},{name:"White",rating:70.8,slope:127,par:72}]},
+  { name:"BlackWolf Run (River)", city:"Kohler", state:"WI", tees:[
+    {name:"Black",rating:75.1,slope:151,par:72},{name:"Blue",rating:73.0,slope:145,par:72}]},
+  { name:"Arcadian Shores Golf Club", city:"Myrtle Beach", state:"SC", tees:[
+    {name:"Blue",rating:71.6,slope:124,par:72},{name:"White",rating:69.4,slope:118,par:72}]},
+  { name:"Dunes Golf and Beach Club", city:"Myrtle Beach", state:"SC", tees:[
+    {name:"Blue",rating:73.4,slope:134,par:72},{name:"White",rating:71.2,slope:128,par:72}]},
+  { name:"Barefoot Resort (Fazio)", city:"North Myrtle Beach", state:"SC", tees:[
+    {name:"Black",rating:73.8,slope:138,par:72},{name:"Blue",rating:71.5,slope:131,par:72}]},
+  { name:"Pinehurst No. 4", city:"Pinehurst", state:"NC", tees:[
+    {name:"Black",rating:74.3,slope:140,par:72},{name:"Blue",rating:72.1,slope:134,par:72}]},
+  { name:"Pinehurst No. 7", city:"Pinehurst", state:"NC", tees:[
+    {name:"Black",rating:75.0,slope:143,par:72},{name:"Blue",rating:72.8,slope:137,par:72}]},
+  { name:"Mid Ocean Club", city:"Tucker's Town", state:"BM", tees:[
+    {name:"Blue",rating:74.2,slope:139,par:71},{name:"White",rating:72.0,slope:133,par:71}]},
+  { name:"Old Head Golf Links", city:"Kinsale", state:"IE", tees:[
+    {name:"Blue",rating:73.8,slope:141,par:72},{name:"White",rating:71.5,slope:134,par:72}]},
+  { name:"Lahinch Golf Club", city:"Lahinch", state:"IE", tees:[
+    {name:"Blue",rating:73.2,slope:137,par:72},{name:"White",rating:70.9,slope:130,par:72}]},
+  { name:"Royal County Down", city:"Newcastle", state:"UK", tees:[
+    {name:"Championship",rating:75.5,slope:145,par:71}]},
+  { name:"Royal Portrush (Dunluce)", city:"Portrush", state:"UK", tees:[
+    {name:"Championship",rating:76.3,slope:148,par:71}]},
+  { name:"Sunningdale Golf Club (Old)", city:"Ascot", state:"UK", tees:[
+    {name:"Blue",rating:73.0,slope:136,par:70}]},
+  { name:"Sea Island (Plantation)", city:"St Simons Island", state:"GA", tees:[
+    {name:"Blue",rating:72.8,slope:130,par:72},{name:"White",rating:70.5,slope:124,par:72}]},
+  { name:"Reynolds Lake Oconee (National)", city:"Greensboro", state:"GA", tees:[
+    {name:"Black",rating:74.2,slope:138,par:72},{name:"Blue",rating:72.0,slope:132,par:72}]},
+  { name:"Streamsong Resort (Blue)", city:"Bowling Green", state:"FL", tees:[
+    {name:"Black",rating:74.5,slope:143,par:72},{name:"Blue",rating:72.3,slope:137,par:72}]},
+  { name:"Streamsong Resort (Red)", city:"Bowling Green", state:"FL", tees:[
+    {name:"Black",rating:74.8,slope:145,par:72},{name:"Blue",rating:72.5,slope:138,par:72}]},
+  { name:"Tiburón Golf Club (Black)", city:"Naples", state:"FL", tees:[
+    {name:"Black",rating:74.1,slope:137,par:72},{name:"Blue",rating:71.8,slope:130,par:72}]},
+  { name:"Hammock Beach (Ocean Course)", city:"Palm Coast", state:"FL", tees:[
+    {name:"Black",rating:74.5,slope:141,par:72},{name:"Blue",rating:72.2,slope:134,par:72}]},
+  { name:"Grand Cypress Golf Club", city:"Orlando", state:"FL", tees:[
+    {name:"Blue",rating:72.8,slope:129,par:72},{name:"White",rating:70.6,slope:123,par:72}]},
+  { name:"Doral Golf Resort (Blue Monster)", city:"Miami", state:"FL", tees:[
+    {name:"Black",rating:75.3,slope:140,par:72},{name:"Blue",rating:73.1,slope:135,par:72}]},
+  { name:"PGA National (Champion)", city:"Palm Beach Gardens", state:"FL", tees:[
+    {name:"Black",rating:75.0,slope:142,par:70},{name:"Blue",rating:72.8,slope:136,par:70}]},
+  { name:"Atlantic Golf Club", city:"Bridgehampton", state:"NY", tees:[
+    {name:"Blue",rating:73.8,slope:137,par:70},{name:"White",rating:71.5,slope:131,par:70}]},
+  { name:"Liberty National Golf Club", city:"Jersey City", state:"NJ", tees:[
+    {name:"Black",rating:75.2,slope:145,par:72},{name:"Blue",rating:73.0,slope:139,par:72}]},
+  { name:"Baltusrol Golf Club (Lower)", city:"Springfield", state:"NJ", tees:[
+    {name:"Black",rating:75.9,slope:146,par:70},{name:"Blue",rating:73.6,slope:140,par:70}]},
+  { name:"Plainfield Country Club", city:"Edison", state:"NJ", tees:[
+    {name:"Blue",rating:74.0,slope:137,par:70},{name:"White",rating:71.7,slope:131,par:70}]},
+  { name:"Ridgewood Country Club", city:"Paramus", state:"NJ", tees:[
+    {name:"Blue",rating:72.9,slope:130,par:71},{name:"White",rating:70.7,slope:124,par:71}]},
+  { name:"Winged Foot Golf Club (East)", city:"Mamaroneck", state:"NY", tees:[
+    {name:"Blue",rating:72.6,slope:134,par:70},{name:"White",rating:70.4,slope:128,par:70}]},
+  { name:"Sahalee Country Club", city:"Sammamish", state:"WA", tees:[
+    {name:"Blue",rating:74.5,slope:143,par:70},{name:"White",rating:72.2,slope:136,par:70}]},
+  { name:"The Broadmoor (East)", city:"Colorado Springs", state:"CO", tees:[
+    {name:"Blue",rating:72.3,slope:129,par:72},{name:"White",rating:70.0,slope:123,par:72}]},
+  { name:"Broadmoor Golf Links", city:"Englewood", state:"CO", tees:[
+    {name:"Blue",rating:71.0,slope:126,par:70},{name:"White",rating:68.9,slope:120,par:70}]},
+  { name:"Old Works Golf Course", city:"Anaconda", state:"MT", tees:[
+    {name:"Blue",rating:72.5,slope:130,par:72},{name:"White",rating:70.2,slope:124,par:72}]},
+];
+
+// ========== COURSE SEARCH LOGIC ==========
+let courseSearchTimer = null;
+let selectedCourse = null;
+
+// Replace this function with a real GHIN API call when ready:
+// async function searchGHIN(query) {
+//   const res = await fetch(`https://api2.ghin.com/api/1/courses.json?search=${encodeURIComponent(query)}&token=YOUR_TOKEN`);
+//   const data = await res.json();
+//   return data.courses.map(c => ({ name: c.FullName, city: c.City, state: c.State,
+//     tees: c.TeeSetRatings.map(t => ({ name: t.TeeSetRatingName, rating: t.CourseRating, slope: t.SlopeRating, par: t.Par })) }));
+// }
+
+function searchMockCourses(query) {
+  if (!query || query.length < 2) return [];
+  const q = query.toLowerCase();
+  return COURSE_DB.filter(c =>
+    c.name.toLowerCase().includes(q) ||
+    c.city.toLowerCase().includes(q) ||
+    c.state.toLowerCase().includes(q)
+  ).slice(0, 8);
+}
+
+function courseSearchInput() {
+  clearTimeout(courseSearchTimer);
+  courseSearchTimer = setTimeout(() => {
+    const q = document.getElementById('course-search-input').value.trim();
+    if (!q) { hideCourseResults(); return; }
+    showCourseResults(q);
+  }, 200);
+}
+
+function showCourseResults(query) {
+  const box = document.getElementById('course-results');
+  box.style.display = 'block';
+  box.innerHTML = '<div class="search-loading">🔍 Searching…</div>';
+  setTimeout(() => {
+    const results = searchMockCourses(query);
+    if (results.length === 0) {
+      box.innerHTML = '<div class="no-results">No courses found. Try a different name or city, or enter details manually below.</div>';
+      return;
+    }
+    box.innerHTML = results.map((c, i) => `
+      <div class="course-result-item" onclick="expandCourseResult(${i})" id="cri-${i}">
+        <div class="course-result-name">${c.name}</div>
+        <div class="course-result-meta">${c.city}, ${c.state}</div>
+        <div class="course-result-tees" id="crt-${i}" style="display:none">
+          ${c.tees.map(t => `
+            <span class="tee-chip tee-${t.name.toLowerCase().split(' ')[0]}"
+              onclick="event.stopPropagation();selectCourseAndTee(${JSON.stringify(JSON.stringify(c)).slice(1,-1)}, ${JSON.stringify(JSON.stringify(t)).slice(1,-1)})">
+              ${t.name} (${t.rating}/${t.slope}/Par ${t.par})
+            </span>`).join('')}
+        </div>
+      </div>`).join('');
+    // Store results for tee selection
+    window._lastCourseResults = results;
+  }, 150);
+}
+
+function expandCourseResult(idx) {
+  // Toggle tee options
+  const teesDiv = document.getElementById(`crt-${idx}`);
+  if (!teesDiv) return;
+  const isOpen = teesDiv.style.display !== 'none';
+  // Close all
+  document.querySelectorAll('[id^="crt-"]').forEach(d => d.style.display = 'none');
+  if (!isOpen) teesDiv.style.display = 'flex';
+}
+
+function selectCourseAndTee(courseJson, teeJson) {
+  const course = JSON.parse(courseJson);
+  const tee = JSON.parse(teeJson);
+  selectedCourse = { course, tee };
+
+  // Auto-fill form fields
+  document.getElementById('f-course').value = course.name;
+  document.getElementById('f-rating').value = tee.rating;
+  document.getElementById('f-slope').value = tee.slope;
+  document.getElementById('f-par').value = tee.par;
+
+  // Match tee select
+  const teeSelect = document.getElementById('f-tees');
+  const teeName = tee.name.toLowerCase();
+  for (let opt of teeSelect.options) {
+    if (opt.value.toLowerCase() === teeName || teeName.includes(opt.value.toLowerCase())) {
+      teeSelect.value = opt.value; break;
+    }
+  }
+
+  // Update banner
+  document.getElementById('banner-name').textContent = course.name;
+  document.getElementById('banner-tee').textContent = tee.name;
+  document.getElementById('banner-rating').textContent = tee.rating;
+  document.getElementById('banner-slope').textContent = tee.slope;
+  document.getElementById('banner-par').textContent = tee.par;
+  document.getElementById('course-selected-banner').style.display = 'flex';
+
+  // Apply remembered hole pars if this course has been played before
+  const remembered = applyRememberedCourse(course.name, teeSelect.value);
+  if (remembered) {
+    document.getElementById('banner-par').textContent += ' ✅ hole pars loaded';
+  }
+
+  // Clear search
+  document.getElementById('course-search-input').value = '';
+  hideCourseResults();
+}
+
+function hideCourseResults() {
+  const box = document.getElementById('course-results');
+  if (box) box.style.display = 'none';
+}
+
+function clearCourseSelection() {
+  selectedCourse = null;
+  document.getElementById('course-search-input').value = '';
+  document.getElementById('course-selected-banner').style.display = 'none';
+  document.getElementById('f-course').value = '';
+  document.getElementById('f-rating').value = '';
+  document.getElementById('f-slope').value = '';
+  document.getElementById('f-par').value = '';
+  hideCourseResults();
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.course-search-wrap')) hideCourseResults();
+});
+
+// ========== SAVED COURSES (course memory) ==========
+
+function getSavedCourses() {
+  try { return JSON.parse(localStorage.getItem('golfiq_courses') || '{}'); }
+  catch(e) { return {}; }
+}
+
+function saveCourses(courses) {
+  localStorage.setItem('golfiq_courses', JSON.stringify(courses));
+}
+
+// Build a course key from name + tee for storage
+function courseKey(name, tee) {
+  return (name + '|' + tee).toLowerCase().replace(/\s+/g, '_');
+}
+
+// Save/update a course record when a round is saved
+function rememberCourse(roundData) {
+  const courses = getSavedCourses();
+  const key = courseKey(roundData.course, roundData.tees);
+  const holePars = roundData.holes.map(h => h.par);
+
+  if (!courses[key]) {
+    courses[key] = {
+      name: roundData.course,
+      tee: roundData.tees,
+      rating: roundData.rating,
+      slope: roundData.slope,
+      par: roundData.coursePar,
+      holePars: holePars,
+      timesPlayed: 1,
+      lastPlayed: roundData.date
+    };
+  } else {
+    // Update with latest data, keep hole pars
+    courses[key].rating = roundData.rating;
+    courses[key].slope = roundData.slope;
+    courses[key].par = roundData.coursePar;
+    courses[key].holePars = holePars;
+    courses[key].timesPlayed = (courses[key].timesPlayed || 0) + 1;
+    courses[key].lastPlayed = roundData.date;
+  }
+  saveCourses(courses);
+}
+
+// Look up a saved course by name + tee and apply hole pars to the form
+function applyRememberedCourse(courseName, tee) {
+  const courses = getSavedCourses();
+  const key = courseKey(courseName, tee);
+  const saved = courses[key];
+  if (!saved || !saved.holePars) return false;
+
+  saved.holePars.forEach((par, idx) => {
+    const h = idx + 1;
+    const el = document.getElementById(`h${h}-par`);
+    if (el) {
+      el.value = par;
+      // update fairway N/A for par 3s
+      if (par === 3) {
+        const fwyEl = document.getElementById(`h${h}-fwy`);
+        if (fwyEl) fwyEl.value = 'na';
+      }
+    }
+  });
+
+  if (isMobile()) buildMobileHoleCard(currentMobileHole);
+  return true;
+}
+
+// Delete a saved course
+function deleteSavedCourse(key) {
+  if (!confirm('Remove this course from My Courses?')) return;
+  const courses = getSavedCourses();
+  delete courses[key];
+  saveCourses(courses);
+  renderMyCourses();
+}
+
+// Save edited hole pars from the My Courses editor
+function saveCourseParEdit(key) {
+  const courses = getSavedCourses();
+  if (!courses[key]) return;
+  const newPars = [];
+  for (let h = 1; h <= 18; h++) {
+    const el = document.getElementById(`cpe-${key}-h${h}`);
+    newPars.push(el ? parseInt(el.value) || 4 : 4);
+  }
+  courses[key].holePars = newPars;
+  courses[key].par = newPars.reduce((a,b) => a+b, 0);
+  saveCourses(courses);
+  // Show a brief confirmation
+  const btn = document.getElementById(`save-btn-${key}`);
+  if (btn) { btn.textContent = '✅ Saved!'; setTimeout(() => { btn.textContent = '💾 Save Changes'; }, 1500); }
+}
+
+// Use a saved course — fill the Enter Round form and switch to it
+function useSavedCourse(key) {
+  const courses = getSavedCourses();
+  const c = courses[key];
+  if (!c) return;
+
+  document.getElementById('f-course').value = c.name;
+  document.getElementById('f-rating').value = c.rating;
+  document.getElementById('f-slope').value = c.slope;
+  document.getElementById('f-par').value = c.par;
+  const teeSelect = document.getElementById('f-tees');
+  for (let opt of teeSelect.options) {
+    if (opt.value.toLowerCase() === c.tee.toLowerCase()) { teeSelect.value = opt.value; break; }
+  }
+
+  // Apply hole pars
+  if (c.holePars) {
+    c.holePars.forEach((par, idx) => {
+      const h = idx + 1;
+      const el = document.getElementById(`h${h}-par`);
+      if (el) {
+        el.value = par;
+        if (par === 3) {
+          const fwyEl = document.getElementById(`h${h}-fwy`);
+          if (fwyEl) fwyEl.value = 'na';
+        }
+      }
+    });
+  }
+
+  // Update banner
+  document.getElementById('banner-name').textContent = c.name;
+  document.getElementById('banner-tee').textContent = c.tee;
+  document.getElementById('banner-rating').textContent = c.rating;
+  document.getElementById('banner-slope').textContent = c.slope;
+  document.getElementById('banner-par').textContent = c.par;
+  document.getElementById('course-selected-banner').style.display = 'flex';
+
+  if (isMobile()) buildMobileHoleCard(1);
+  showSection('enter');
+}
+
+// ========== RENDER MY COURSES ==========
+function renderMyCourses() {
+  const el = document.getElementById('mycourses-content');
+  const courses = getSavedCourses();
+  const keys = Object.keys(courses);
+
+  if (keys.length === 0) {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-title">🏌️ My Courses</div>
+        <div class="empty-state" style="padding:40px 20px">
+          <div class="empty-icon">🏌️</div>
+          <h2>No Courses Saved Yet</h2>
+          <p>Courses are saved automatically when you complete a round. Play your first round and the course — including each hole's par — will be remembered for next time.</p>
+          <br>
+          <button class="btn btn-primary" onclick="showSection('enter')">➕ Enter a Round</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const courseCards = keys.map(key => {
+    const c = courses[key];
+    const pars = c.holePars || Array(18).fill(4);
+    const parCounts = pars.reduce((acc, p) => { acc[p] = (acc[p]||0)+1; return acc; }, {});
+
+    // Split pars into front 9 and back 9 grids
+    const parGrid = (start, end) => pars.slice(start, end).map((par, i) => {
+      const h = start + i + 1;
+      const cls = par === 3 ? 'par3' : par === 5 ? 'par5' : 'par4';
+      return `
+        <div class="hole-par-cell">
+          <div class="hpc-num">${h}</div>
+          <select id="cpe-${key}-h${h}" class="${cls}" onchange="this.className='${par===3?'par3':par===5?'par5':'par4'}';this.className=this.value==='3'?'par3':this.value==='5'?'par5':'par4'">
+            <option value="3" ${par===3?'selected':''}>3</option>
+            <option value="4" ${par===4?'selected':''}>4</option>
+            <option value="5" ${par===5?'selected':''}>5</option>
+          </select>
+        </div>`;
+    }).join('');
+
+    const teeColor = c.tee.toLowerCase();
+    const teeClass = ['black','blue','white','gold','red'].includes(teeColor) ? `tee-${teeColor}` : 'tee-white';
+
+    return `
+      <div class="saved-course-card">
+        <div class="saved-course-header" onclick="toggleCourseCard('${key}')">
+          <div style="flex:1;min-width:0">
+            <div class="saved-course-name">${c.name}</div>
+            <div class="saved-course-meta">
+              <span class="tee-chip ${teeClass}" style="font-size:0.7rem;padding:2px 7px">${c.tee}</span>
+              &nbsp;Rating: ${c.rating} &nbsp;·&nbsp; Slope: ${c.slope} &nbsp;·&nbsp; Par: ${c.par}
+            </div>
+            <div class="saved-course-meta" style="margin-top:3px">
+              Played ${c.timesPlayed || 1}x &nbsp;·&nbsp; Last: ${c.lastPlayed || '—'}
+              &nbsp;·&nbsp; Par 3s: ${parCounts[3]||0} &nbsp; Par 4s: ${parCounts[4]||0} &nbsp; Par 5s: ${parCounts[5]||0}
+            </div>
+          </div>
+          <div class="saved-course-actions">
+            <button class="use-course-btn" onclick="event.stopPropagation();useSavedCourse('${key}')">▶ Use</button>
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();deleteSavedCourse('${key}')">🗑</button>
+          </div>
+        </div>
+        <div class="saved-course-body" id="ccb-${key}" style="display:none">
+          <div class="par-row-label">Front 9 — Hole Pars</div>
+          <div class="hole-par-grid">${parGrid(0, 9)}</div>
+          <div class="par-row-label" style="margin-top:12px">Back 9 — Hole Pars</div>
+          <div class="hole-par-grid">${parGrid(9, 18)}</div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" id="save-btn-${key}" onclick="saveCourseParEdit('${key}')">💾 Save Changes</button>
+            <span style="font-size:0.75rem;color:var(--grey-500)">Tap any par to edit · Changes save to this course</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--green-pale)">
+        <div class="card-title" style="margin:0">🏌️ My Courses</div>
+        <span style="font-size:0.82rem;color:var(--grey-500)">${keys.length} course${keys.length!==1?'s':''} saved</span>
+      </div>
+      <p style="font-size:0.85rem;color:var(--grey-500);margin-bottom:16px">
+        Courses are saved automatically when you complete a round. Tap <strong>▶ Use</strong> to instantly fill in course details and hole pars for your next round. Tap a course to edit hole pars.
+      </p>
+      <div class="my-courses-list">${courseCards}</div>
+    </div>`;
+}
+
+function toggleCourseCard(key) {
+  const body = document.getElementById(`ccb-${key}`);
+  if (!body) return;
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+}
+
+// Try to load a remembered course when course name or tee is manually changed
+function tryLoadRememberedCourse() {
+  const name = document.getElementById('f-course').value.trim();
+  const tee = document.getElementById('f-tees').value;
+  if (!name) return;
+  const loaded = applyRememberedCourse(name, tee);
+  if (loaded) {
+    // Brief visual confirmation
+    const banner = document.getElementById('course-selected-banner');
+    const parEl = document.getElementById('banner-par');
+    if (banner && banner.style.display !== 'none' && parEl) {
+      parEl.textContent = document.getElementById('f-par').value + ' ✅ hole pars loaded';
+    }
+  }
+}
+
+// ========== DATA & CONSTANTS ==========
+
+const EXPECTED_PUTTS = {
+  1: 1.00, 2: 1.01, 3: 1.02, 4: 1.04, 5: 1.07,
+  6: 1.12, 7: 1.18, 8: 1.24, 9: 1.30, 10: 1.36,
+  12: 1.44, 15: 1.54, 18: 1.62, 20: 1.67, 25: 1.77,
+  30: 1.84, 35: 1.89, 40: 1.93, 45: 1.96, 50: 1.98,
+  60: 2.01, 999: 2.10
+};
+
+function getExpectedPutts(distFt) {
+  const keys = Object.keys(EXPECTED_PUTTS).map(Number).sort((a,b)=>a-b);
+  for (let k of keys) {
+    if (distFt <= k) return EXPECTED_PUTTS[k];
+  }
+  return 2.1;
+}
+
+// Handicap benchmarks
+const BENCHMARKS = {
+  scratch: { gir: 67, fwy: 62, puttsRound: 28.5, puttsGIR: 1.83, threePuttPct: 3, onePuttPct: 38, scrambling: 65 },
+  5:       { gir: 55, fwy: 57, puttsRound: 29.5, puttsGIR: 1.88, threePuttPct: 5, onePuttPct: 32, scrambling: 55 },
+  10:      { gir: 44, fwy: 52, puttsRound: 30.5, puttsGIR: 1.92, threePuttPct: 8, onePuttPct: 28, scrambling: 44 },
+  15:      { gir: 33, fwy: 47, puttsRound: 32.0, puttsGIR: 1.96, threePuttPct: 12, onePuttPct: 24, scrambling: 35 },
+  20:      { gir: 22, fwy: 42, puttsRound: 33.5, puttsGIR: 2.02, threePuttPct: 16, onePuttPct: 20, scrambling: 25 }
+};
+
+function getBenchmarkForHdcp(idx) {
+  if (idx <= 2) return BENCHMARKS.scratch;
+  if (idx <= 7) return BENCHMARKS[5];
+  if (idx <= 12) return BENCHMARKS[10];
+  if (idx <= 17) return BENCHMARKS[15];
+  return BENCHMARKS[20];
+}
+
+// ========== LOCAL STORAGE ==========
+function getRounds() {
+  try { return JSON.parse(localStorage.getItem('golfiq_rounds') || '[]'); }
+  catch(e) { return []; }
+}
+function saveRounds(rounds) {
+  localStorage.setItem('golfiq_rounds', JSON.stringify(rounds));
+}
+function deleteRound(id) {
+  const rounds = getRounds().filter(r => r.id !== id);
+  saveRounds(rounds);
+  renderAll();
+}
+
+// ========== NAVIGATION ==========
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.bottom-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  const order = ['dashboard','enter','mycourses','ironplay','teeshots','putting','trends','practice','glossary'];
+  const idx = order.indexOf(name);
+  if (idx >= 0) {
+    const navTabs = document.querySelectorAll('.nav-tab');
+    const botTabs = document.querySelectorAll('.bottom-tab');
+    if (navTabs[idx]) navTabs[idx].classList.add('active');
+    if (botTabs[idx]) botTabs[idx].classList.add('active');
+  }
+  renderSection(name);
+  window.scrollTo(0, 0);
+}
+
+function renderSection(name) {
+  const rounds = getRounds();
+  switch(name) {
+    case 'dashboard': renderDashboard(rounds); break;
+    case 'mycourses': renderMyCourses(); break;
+    case 'ironplay': renderIronPlay(rounds); break;
+    case 'teeshots': renderTeeShots(rounds); break;
+    case 'putting': renderPutting(rounds); break;
+    case 'trends': renderTrends(rounds); break;
+    case 'practice': renderPractice(rounds); break;
+  }
+}
+
+function renderAll() {
+  const active = document.querySelector('.section.active');
+  if (active) {
+    const name = active.id.replace('section-','');
+    renderSection(name);
+  }
+}
+
+// ========== BUILD HOLE TABLE ==========
+function buildHoleTable() {
+  const tbody = document.getElementById('hole-tbody');
+  tbody.innerHTML = '';
+  for (let h = 1; h <= 18; h++) {
+    const row = document.createElement('tr');
+    const fairwayOpts = `<option value="yes">Yes</option><option value="no">No</option><option value="na">N/A</option>`;
+    const yesNoOpts = `<option value="yes">Yes</option><option value="no">No</option>`;
+    const naOpts = `<option value="na">N/A</option><option value="yes">Yes</option><option value="no">No</option>`;
+    row.innerHTML = `
+      <td class="hole-num">${h}</td>
+      <td><select id="h${h}-par" onchange="autoGIR(${h})">
+        <option value="3">3</option>
+        <option value="4" ${h!==3&&h!==6&&h!==12&&h!==15?'selected':''}>4</option>
+        <option value="5">5</option>
+      </select></td>
+      <td><input type="number" id="h${h}-hci" min="1" max="18" value="${h}" /></td>
+      <td><input type="number" id="h${h}-strokes" min="1" max="15" placeholder="–" oninput="autoGIR(${h})" /></td>
+      <td><select id="h${h}-fwy">${fairwayOpts}</select></td>
+      <td><select id="h${h}-gir">${yesNoOpts}</select></td>
+      <td><input type="number" id="h${h}-putts" min="0" max="10" placeholder="–" /></td>
+      <td><select id="h${h}-sand">${naOpts}</select></td>
+      <td><input type="number" id="h${h}-penalty" min="0" max="10" value="0" /></td>
+      <td><select id="h${h}-scAtt">${naOpts}</select></td>
+      <td><select id="h${h}-scSuc">${naOpts}</select></td>
+      <td><select id="h${h}-udAtt">${naOpts}</select></td>
+      <td><select id="h${h}-udSuc">${naOpts}</select></td>
+      <td><input type="number" id="h${h}-drive" min="0" max="400" placeholder="–" /></td>
+    `;
+    tbody.appendChild(row);
+  }
+  // Set par 3 holes
+  [3,6,12,15].forEach(h => {
+    const s = document.getElementById(`h${h}-par`);
+    if (s) s.value = '3';
+    const f = document.getElementById(`h${h}-fwy`);
+    if (f) f.value = 'na';
+  });
+  // Set par 5 holes
+  [2,11,16,18].forEach(h => {
+    const s = document.getElementById(`h${h}-par`);
+    if (s) s.value = '5';
+  });
+}
+
+function autoGIR(h) {
+  const par = parseInt(document.getElementById(`h${h}-par`).value);
+  const strokes = parseInt(document.getElementById(`h${h}-strokes`).value);
+  if (!isNaN(strokes) && !isNaN(par)) {
+    const girShots = par - 2;
+    const gir = document.getElementById(`h${h}-gir`);
+    gir.value = strokes <= girShots ? 'yes' : 'no';
+  }
+}
+
+// ========== MOBILE HOLE CARDS ==========
+let currentMobileHole = 1;
+const DEFAULT_PARS = {1:4,2:5,3:3,4:4,5:4,6:3,7:4,8:4,9:4,10:4,11:5,12:3,13:4,14:4,15:3,16:5,17:4,18:5};
+
+function buildMobileHoleCard(h) {
+  const par = parseInt(document.getElementById(`h${h}-par`)?.value) || DEFAULT_PARS[h] || 4;
+  const strokes = document.getElementById(`h${h}-strokes`)?.value || '';
+  const putts = document.getElementById(`h${h}-putts`)?.value || '';
+  const fwy = document.getElementById(`h${h}-fwy`)?.value || (par===3?'na':'yes');
+  const gir = document.getElementById(`h${h}-gir`)?.value || 'no';
+  const sand = document.getElementById(`h${h}-sand`)?.value || 'na';
+  const penalty = document.getElementById(`h${h}-penalty`)?.value || '0';
+  const drive = document.getElementById(`h${h}-drive`)?.value || '';
+  const scAtt = document.getElementById(`h${h}-scAtt`)?.value || 'na';
+  const scSuc = document.getElementById(`h${h}-scSuc`)?.value || 'na';
+  const udAtt = document.getElementById(`h${h}-udAtt`)?.value || 'na';
+  const udSuc = document.getElementById(`h${h}-udSuc`)?.value || 'na';
+
+  // Score relative to par
+  const sc = parseInt(strokes);
+  let scoreLabel = '';
+  if (!isNaN(sc) && sc > 0) {
+    const diff = sc - par;
+    if (diff <= -2) scoreLabel = '<span style="color:var(--gold);font-weight:700">Eagle!</span>';
+    else if (diff === -1) scoreLabel = '<span style="color:var(--green-main);font-weight:700">Birdie 🐦</span>';
+    else if (diff === 0) scoreLabel = '<span style="color:var(--grey-700)">Par</span>';
+    else if (diff === 1) scoreLabel = '<span style="color:var(--orange)">Bogey</span>';
+    else if (diff === 2) scoreLabel = '<span style="color:var(--red)">Double</span>';
+    else scoreLabel = '<span style="color:var(--red)">+'+diff+'</span>';
+  }
+
+  const isMobile = window.innerWidth <= 768;
+
+  document.getElementById('mobile-hole-card').innerHTML = `
+    <div class="hole-card">
+      <div class="hole-card-header">
+        <div>
+          <div class="hole-card-num">Hole ${h}</div>
+          <div class="hole-card-par">Par ${par} &nbsp;·&nbsp; H/Cap Index ${document.getElementById(`h${h}-hci`)?.value || h}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:0.75rem;opacity:0.7">Par</div>
+          <div style="display:flex;gap:6px">
+            ${[3,4,5].map(p=>`<button class="quick-tap ${par===p?'selected':''}" style="padding:4px 10px" onclick="setMobilePar(${h},${p})">${p}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="hole-card-body">
+
+        <!-- Score — big and prominent -->
+        <div style="grid-column:1/-1">
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Score ${scoreLabel ? '· ' + scoreLabel : ''}</label>
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-secondary" style="width:44px;height:52px;font-size:1.4rem;padding:0;flex-shrink:0" onclick="adjustMobileVal('h${h}-strokes',-1)">−</button>
+            <input type="number" id="mb-h${h}-strokes" class="score-big" value="${strokes}" min="1" max="15"
+              oninput="syncMobileField('h${h}-strokes',this.value);autoGIR(${h});updateMobileCard(${h})"
+              style="flex:1;font-size:1.8rem;font-weight:900;font-family:'Playfair Display',serif;color:var(--green-dark);text-align:center;padding:10px;border:2px solid var(--grey-300);border-radius:var(--radius-sm);-webkit-appearance:none;appearance:none" />
+            <button class="btn btn-secondary" style="width:44px;height:52px;font-size:1.4rem;padding:0;flex-shrink:0" onclick="adjustMobileVal('h${h}-strokes',1)">+</button>
+          </div>
+        </div>
+
+        <!-- Putts -->
+        <div style="grid-column:1/-1">
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Putts</label>
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn btn-secondary" style="width:44px;height:48px;font-size:1.3rem;padding:0;flex-shrink:0" onclick="adjustMobileVal('h${h}-putts',-1)">−</button>
+            <input type="number" id="mb-h${h}-putts" value="${putts}" min="0" max="10"
+              oninput="syncMobileField('h${h}-putts',this.value)"
+              style="flex:1;text-align:center;padding:10px;font-size:1.4rem;font-weight:700;border:2px solid var(--grey-300);border-radius:var(--radius-sm);-webkit-appearance:none;appearance:none" />
+            <button class="btn btn-secondary" style="width:44px;height:48px;font-size:1.3rem;padding:0;flex-shrink:0" onclick="adjustMobileVal('h${h}-putts',1)">+</button>
+          </div>
+        </div>
+
+        <!-- Fairway (hidden for par 3) -->
+        ${par !== 3 ? `
+        <div style="grid-column:1/-1">
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Fairway Hit?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${fwy==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'fwy','yes')">✅ Yes</button>
+            <button class="quick-tap ${fwy==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'fwy','no')">❌ No</button>
+          </div>
+        </div>` : `<div style="grid-column:1/-1;font-size:0.8rem;color:var(--grey-500);padding:4px 0">Par 3 — no fairway</div>`}
+
+        <!-- GIR -->
+        <div style="grid-column:1/-1">
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Green in Regulation?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${gir==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'gir','yes')">✅ Yes</button>
+            <button class="quick-tap ${gir==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'gir','no')">❌ No</button>
+          </div>
+        </div>
+
+        <!-- Sand save -->
+        <div>
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Sand Save?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${sand==='na'?'selected':''}" onclick="setMobileYNNA(${h},'sand','na')">N/A</button>
+            <button class="quick-tap ${sand==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'sand','yes')">Yes</button>
+            <button class="quick-tap ${sand==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'sand','no')">No</button>
+          </div>
+        </div>
+
+        <!-- Penalties -->
+        <div>
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Penalties</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn btn-secondary btn-sm" onclick="adjustMobileVal('h${h}-penalty',-1)">−</button>
+            <input type="number" id="mb-h${h}-penalty" value="${penalty}" min="0" max="10"
+              oninput="syncMobileField('h${h}-penalty',this.value)"
+              style="width:50px;text-align:center;padding:8px;font-size:1rem;font-weight:700;border:2px solid var(--grey-300);border-radius:var(--radius-sm);-webkit-appearance:none" />
+            <button class="btn btn-secondary btn-sm" onclick="adjustMobileVal('h${h}-penalty',1)">+</button>
+          </div>
+        </div>
+
+        <!-- Scrambling -->
+        <div>
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Scramble Att?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${scAtt==='na'?'selected':''}" onclick="setMobileYNNA(${h},'scAtt','na')">N/A</button>
+            <button class="quick-tap ${scAtt==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'scAtt','yes')">Yes</button>
+            <button class="quick-tap ${scAtt==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'scAtt','no')">No</button>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Scramble Success?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${scSuc==='na'?'selected':''}" onclick="setMobileYNNA(${h},'scSuc','na')">N/A</button>
+            <button class="quick-tap ${scSuc==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'scSuc','yes')">Yes</button>
+            <button class="quick-tap ${scSuc==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'scSuc','no')">No</button>
+          </div>
+        </div>
+
+        <!-- Up & Down -->
+        <div>
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Up & Down Att?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${udAtt==='na'?'selected':''}" onclick="setMobileYNNA(${h},'udAtt','na')">N/A</button>
+            <button class="quick-tap ${udAtt==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'udAtt','yes')">Yes</button>
+            <button class="quick-tap ${udAtt==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'udAtt','no')">No</button>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Up & Down Made?</label>
+          <div class="quick-tap-row">
+            <button class="quick-tap ${udSuc==='na'?'selected':''}" onclick="setMobileYNNA(${h},'udSuc','na')">N/A</button>
+            <button class="quick-tap ${udSuc==='yes'?'selected':''}" onclick="setMobileYNNA(${h},'udSuc','yes')">Yes</button>
+            <button class="quick-tap ${udSuc==='no'?'bad-sel':''}" onclick="setMobileYNNA(${h},'udSuc','no')">No</button>
+          </div>
+        </div>
+
+        <!-- Drive distance (par 4 & 5 only) -->
+        ${par !== 3 ? `
+        <div style="grid-column:1/-1">
+          <label style="font-size:0.7rem;font-weight:700;color:var(--grey-500);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:6px">Drive Distance (optional, yds)</label>
+          <input type="number" id="mb-h${h}-drive" value="${drive}" min="0" max="400" placeholder="e.g. 250"
+            oninput="syncMobileField('h${h}-drive',this.value)"
+            style="width:130px;padding:10px;font-size:1rem;border:1.5px solid var(--grey-300);border-radius:var(--radius-sm);-webkit-appearance:none" />
+        </div>` : ''}
+
+      </div>
+    </div>
+  `;
+
+  // Update dots
+  updateHoleDots();
+  document.getElementById('hole-progress-label').textContent = `Hole ${h} of 18`;
+}
+
+function updateMobileCard(h) {
+  // Just re-render the score label without full rebuild
+  buildMobileHoleCard(h);
+}
+
+function syncMobileField(fieldId, val) {
+  const el = document.getElementById(fieldId);
+  if (el) el.value = val;
+}
+
+function adjustMobileVal(fieldId, delta) {
+  const hidden = document.getElementById(fieldId);
+  if (!hidden) return;
+  const h = fieldId.split('-')[0].slice(1); // extract hole number
+  // find which mb- field corresponds
+  const mbField = document.getElementById('mb-' + fieldId);
+  let cur = parseInt((mbField || hidden).value) || 0;
+  cur = Math.max(0, cur + delta);
+  if (hidden) hidden.value = cur;
+  if (mbField) mbField.value = cur;
+  autoGIR(parseInt(h));
+  buildMobileHoleCard(parseInt(h));
+}
+
+function setMobilePar(h, par) {
+  const el = document.getElementById(`h${h}-par`);
+  if (el) el.value = par;
+  // also update fairway to N/A for par 3
+  if (par === 3) {
+    const fwyEl = document.getElementById(`h${h}-fwy`);
+    if (fwyEl) fwyEl.value = 'na';
+  }
+  autoGIR(h);
+  buildMobileHoleCard(h);
+}
+
+function setMobileYNNA(h, field, val) {
+  const el = document.getElementById(`h${h}-${field}`);
+  if (el) el.value = val;
+  buildMobileHoleCard(h);
+}
+
+function mobileHoleNav(delta) {
+  currentMobileHole = Math.max(1, Math.min(18, currentMobileHole + delta));
+  buildMobileHoleCard(currentMobileHole);
+  window.scrollTo(0, 0);
+}
+
+function goToHole(h) {
+  currentMobileHole = h;
+  buildMobileHoleCard(h);
+}
+
+function updateHoleDots() {
+  const container = document.getElementById('hole-dots');
+  if (!container) return;
+  let html = '';
+  for (let h = 1; h <= 18; h++) {
+    const strokes = document.getElementById(`h${h}-strokes`)?.value;
+    const filled = strokes && parseInt(strokes) > 0;
+    const active = h === currentMobileHole;
+    html += `<div class="hole-dot ${filled?'filled':''} ${active?'active':''}" onclick="goToHole(${h})" title="Hole ${h}"></div>`;
+  }
+  container.innerHTML = html;
+}
+
+// ========== COLLECT ROUND DATA ==========
+function collectRoundData() {
+  const holes = [];
+  let totalStrokes = 0, totalPar = 0;
+  for (let h = 1; h <= 18; h++) {
+    const par = parseInt(document.getElementById(`h${h}-par`).value) || 4;
+    const strokes = parseInt(document.getElementById(`h${h}-strokes`).value) || 0;
+    const putts = parseInt(document.getElementById(`h${h}-putts`).value) || 0;
+    const penalty = parseInt(document.getElementById(`h${h}-penalty`).value) || 0;
+    const drive = parseInt(document.getElementById(`h${h}-drive`).value) || 0;
+    const hci = parseInt(document.getElementById(`h${h}-hci`).value) || h;
+    const fwy = document.getElementById(`h${h}-fwy`).value;
+    const gir = document.getElementById(`h${h}-gir`).value;
+    const sand = document.getElementById(`h${h}-sand`).value;
+    const scAtt = document.getElementById(`h${h}-scAtt`).value;
+    const scSuc = document.getElementById(`h${h}-scSuc`).value;
+    const udAtt = document.getElementById(`h${h}-udAtt`).value;
+    const udSuc = document.getElementById(`h${h}-udSuc`).value;
+    totalStrokes += strokes;
+    totalPar += par;
+    holes.push({ h, par, strokes, putts, penalty, drive, hci, fwy, gir, sand, scAtt, scSuc, udAtt, udSuc });
+  }
+  return {
+    id: Date.now(),
+    player: document.getElementById('f-player').value || 'Player',
+    date: document.getElementById('f-date').value || new Date().toISOString().slice(0,10),
+    course: document.getElementById('f-course').value || 'Unknown Course',
+    rating: parseFloat(document.getElementById('f-rating').value) || 72.0,
+    slope: parseInt(document.getElementById('f-slope').value) || 113,
+    coursePar: parseInt(document.getElementById('f-par').value) || 72,
+    tees: document.getElementById('f-tees').value,
+    weather: document.getElementById('f-weather').value,
+    holes,
+    totalStrokes,
+    totalPar
+  };
+}
+
+function saveRound() {
+  const data = collectRoundData();
+  if (data.totalStrokes < 18) {
+    alert('Please enter strokes for all 18 holes before saving.');
+    return;
+  }
+  const rounds = getRounds();
+  rounds.push(data);
+  saveRounds(rounds);
+  // Auto-save course with hole pars
+  rememberCourse(data);
+  alert(`Round saved! Score: ${data.totalStrokes} (${data.totalStrokes - data.totalPar > 0 ? '+' : ''}${data.totalStrokes - data.totalPar})`);
+  showSection('dashboard');
+}
+
+function clearForm() {
+  document.getElementById('f-player').value = '';
+  document.getElementById('f-date').value = '';
+  document.getElementById('f-course').value = '';
+  document.getElementById('f-rating').value = '';
+  document.getElementById('f-slope').value = '';
+  document.getElementById('f-par').value = '';
+  buildHoleTable();
+  currentMobileHole = 1;
+  if (isMobile()) buildMobileHoleCard(1);
+}
+
+function fillSampleRound() {
+  document.getElementById('f-player').value = 'Sample Golfer';
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-course').value = 'Pebble Beach Golf Links';
+  document.getElementById('f-rating').value = '74.7';
+  document.getElementById('f-slope').value = '143';
+  document.getElementById('f-par').value = '72';
+  document.getElementById('f-tees').value = 'Blue';
+  document.getElementById('f-weather').value = 'Calm';
+
+  const sample = [
+    {s:5,p:2,fwy:'yes',gir:'no',putts:2,sand:'na',sc:'yes/yes',ud:'yes/yes',pen:0,drv:245},
+    {s:5,p:5,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:265},
+    {s:4,p:3,fwy:'na',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:0},
+    {s:5,p:4,fwy:'no',gir:'no',putts:2,sand:'na',sc:'yes/no',ud:'yes/no',pen:1,drv:230},
+    {s:4,p:4,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:255},
+    {s:3,p:3,fwy:'na',gir:'yes',putts:1,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:0},
+    {s:5,p:4,fwy:'no',gir:'no',putts:3,sand:'na',sc:'no/na',ud:'no/na',pen:0,drv:220},
+    {s:4,p:4,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:250},
+    {s:6,p:5,fwy:'no',gir:'no',putts:2,sand:'na',sc:'yes/no',ud:'yes/no',pen:1,drv:235},
+    {s:4,p:4,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:260},
+    {s:5,p:5,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:270},
+    {s:3,p:3,fwy:'na',gir:'no',putts:1,sand:'na',sc:'yes/yes',ud:'yes/yes',pen:0,drv:0},
+    {s:5,p:4,fwy:'no',gir:'no',putts:2,sand:'yes',sc:'yes/yes',ud:'na/na',pen:0,drv:245},
+    {s:4,p:4,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:255},
+    {s:3,p:3,fwy:'na',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:0},
+    {s:6,p:5,fwy:'no',gir:'no',putts:2,sand:'na',sc:'yes/no',ud:'yes/no',pen:1,drv:240},
+    {s:4,p:4,fwy:'yes',gir:'yes',putts:1,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:265},
+    {s:5,p:5,fwy:'yes',gir:'yes',putts:2,sand:'na',sc:'na/na',ud:'na/na',pen:0,drv:275},
+  ];
+
+  sample.forEach((d, i) => {
+    const h = i + 1;
+    document.getElementById(`h${h}-strokes`).value = d.s;
+    document.getElementById(`h${h}-putts`).value = d.putts;
+    document.getElementById(`h${h}-fwy`).value = d.fwy;
+    document.getElementById(`h${h}-gir`).value = d.gir.includes('yes') ? 'yes' : 'no';
+    document.getElementById(`h${h}-sand`).value = d.sand;
+    document.getElementById(`h${h}-penalty`).value = d.pen;
+    if (d.drv > 0) document.getElementById(`h${h}-drive`).value = d.drv;
+    const scParts = d.sc.split('/');
+    document.getElementById(`h${h}-scAtt`).value = scParts[0];
+    document.getElementById(`h${h}-scSuc`).value = scParts[1];
+    const udParts = d.ud.split('/');
+    document.getElementById(`h${h}-udAtt`).value = udParts[0];
+    document.getElementById(`h${h}-udSuc`).value = udParts[1];
+  });
+  // Refresh mobile card
+  currentMobileHole = 1;
+  if (isMobile()) buildMobileHoleCard(1);
+}
+
+// ========== STATS CALCULATION ==========
+function calcStats(round) {
+  const holes = round.holes;
+  const totalStrokes = round.totalStrokes || holes.reduce((a,h) => a + (h.strokes||0), 0);
+  const totalPar = round.totalPar || holes.reduce((a,h) => a + (h.par||4), 0);
+  const totalPutts = holes.reduce((a,h) => a + (h.putts||0), 0);
+
+  // GIR
+  const girHoles = holes.filter(h => h.gir === 'yes');
+  const girPct = (girHoles.length / 18) * 100;
+
+  // Fairways
+  const fwyHoles = holes.filter(h => h.fwy !== 'na');
+  const fwyHit = holes.filter(h => h.fwy === 'yes');
+  const fwyPct = fwyHoles.length > 0 ? (fwyHit.length / fwyHoles.length) * 100 : 0;
+
+  // Putts GIR
+  const puttsOnGIR = girHoles.reduce((a,h) => a + (h.putts||0), 0);
+  const puttsPerGIR = girHoles.length > 0 ? puttsOnGIR / girHoles.length : 0;
+
+  // 1-putt / 3-putt
+  const onePutts = holes.filter(h => h.putts === 1).length;
+  const threePutts = holes.filter(h => h.putts >= 3).length;
+  const twoPutts = holes.filter(h => h.putts === 2).length;
+
+  // Scrambling
+  const scAtt = holes.filter(h => h.scAtt === 'yes');
+  const scSuc = holes.filter(h => h.scAtt === 'yes' && h.scSuc === 'yes');
+  const scramblingPct = scAtt.length > 0 ? (scSuc.length / scAtt.length) * 100 : 0;
+
+  // Up and Down
+  const udAtt = holes.filter(h => h.udAtt === 'yes');
+  const udSuc = holes.filter(h => h.udAtt === 'yes' && h.udSuc === 'yes');
+  const udPct = udAtt.length > 0 ? (udSuc.length / udAtt.length) * 100 : 0;
+
+  // Sand saves
+  const sandAtt = holes.filter(h => h.sand !== 'na');
+  const sandSuc = holes.filter(h => h.sand === 'yes');
+  const sandPct = sandAtt.length > 0 ? (sandSuc.length / sandAtt.length) * 100 : 0;
+
+  // Penalties
+  const totalPenalties = holes.reduce((a,h) => a + (h.penalty||0), 0);
+
+  // Scoring distribution
+  const scoring = { eagle: 0, birdie: 0, par: 0, bogey: 0, double: 0, other: 0 };
+  holes.forEach(h => {
+    const diff = (h.strokes||0) - (h.par||4);
+    if (diff <= -2) scoring.eagle++;
+    else if (diff === -1) scoring.birdie++;
+    else if (diff === 0) scoring.par++;
+    else if (diff === 1) scoring.bogey++;
+    else if (diff === 2) scoring.double++;
+    else scoring.other++;
+  });
+
+  // Driving distance
+  const driveHoles = holes.filter(h => h.drive > 0);
+  const avgDrive = driveHoles.length > 0 ? driveHoles.reduce((a,h) => a + h.drive, 0) / driveHoles.length : 0;
+  const maxDrive = driveHoles.length > 0 ? Math.max(...driveHoles.map(h => h.drive)) : 0;
+  const minDrive = driveHoles.length > 0 ? Math.min(...driveHoles.map(h => h.drive)) : 0;
+
+  // Scoring on GIR vs non-GIR
+  const scoreOnGIR = girHoles.length > 0 ? girHoles.reduce((a,h) => a + (h.strokes - h.par), 0) / girHoles.length : 0;
+  const nonGIR = holes.filter(h => h.gir !== 'yes');
+  const scoreOnNonGIR = nonGIR.length > 0 ? nonGIR.reduce((a,h) => a + (h.strokes - h.par), 0) / nonGIR.length : 0;
+
+  // Birdie conversion on GIR
+  const birdiesOnGIR = girHoles.filter(h => (h.strokes - h.par) <= -1).length;
+  const birdieConvGIR = girHoles.length > 0 ? (birdiesOnGIR / girHoles.length) * 100 : 0;
+
+  // GIR by par
+  const par3holes = holes.filter(h => h.par === 3);
+  const par4holes = holes.filter(h => h.par === 4);
+  const par5holes = holes.filter(h => h.par === 5);
+  const girPar3 = par3holes.length > 0 ? (par3holes.filter(h => h.gir==='yes').length / par3holes.length)*100 : 0;
+  const girPar4 = par4holes.length > 0 ? (par4holes.filter(h => h.gir==='yes').length / par4holes.length)*100 : 0;
+  const girPar5 = par5holes.length > 0 ? (par5holes.filter(h => h.gir==='yes').length / par5holes.length)*100 : 0;
+
+  // Scoring fwy hit vs missed
+  const scoreFwyHit = fwyHit.length > 0 ? fwyHit.reduce((a,h) => a + (h.strokes - h.par), 0) / fwyHit.length : 0;
+  const fwyMissed = holes.filter(h => h.fwy === 'no');
+  const scoreFwyMiss = fwyMissed.length > 0 ? fwyMissed.reduce((a,h) => a + (h.strokes - h.par), 0) / fwyMissed.length : 0;
+
+  // Handicap differential
+  const differential = (113 / round.slope) * (totalStrokes - round.rating);
+
+  // SG Putting (estimate based on average 20ft first putt when GIR)
+  let sgPutting = 0;
+  const sgpPerHole = holes.map(h => {
+    let expectedPutts;
+    if (h.gir === 'yes') expectedPutts = getExpectedPutts(20);
+    else if (h.putts === 0) return { h: h.h, putts: h.putts||0, expected: 0, sg: 0 };
+    else expectedPutts = getExpectedPutts(5);
+    const sg = expectedPutts - (h.putts||0);
+    sgPutting += sg;
+    return { h: h.h, putts: h.putts||0, expected: +expectedPutts.toFixed(2), sg: +sg.toFixed(2) };
+  });
+
+  // Approach quality score (0-100)
+  const aqScore = Math.min(100, Math.max(0,
+    (girPct * 0.5) + (birdieConvGIR * 0.3) + ((2.2 - puttsPerGIR) * 50 * 0.2)
+  ));
+
+  return {
+    totalStrokes, totalPar, totalPutts, girPct, girHoles: girHoles.length,
+    fwyPct, fwyHit: fwyHit.length, fwyHoles: fwyHoles.length,
+    puttsPerGIR, puttsOnGIR, onePutts, twoPutts, threePutts,
+    scramblingPct, scAtt: scAtt.length, scSuc: scSuc.length,
+    udPct, udAtt: udAtt.length, udSuc: udSuc.length,
+    sandPct, sandAtt: sandAtt.length, sandSuc: sandSuc.length,
+    totalPenalties, scoring, avgDrive, maxDrive, minDrive,
+    scoreOnGIR, scoreOnNonGIR, birdieConvGIR,
+    girPar3, girPar4, girPar5,
+    scoreFwyHit, scoreFwyMiss,
+    differential, sgPutting: +sgPutting.toFixed(2), sgpPerHole,
+    aqScore
+  };
+}
+
+function calcHandicapIndex(rounds) {
+  if (rounds.length === 0) return null;
+  const diffs = rounds.map(r => calcStats(r).differential).sort((a,b) => a-b);
+  const best8 = diffs.slice(0, Math.min(8, Math.max(1, Math.floor(diffs.length * 0.4 + 1))));
+  return +(best8.reduce((a,b) => a+b, 0) / best8.length * 0.96).toFixed(1);
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard(rounds) {
+  const el = document.getElementById('dashboard-content');
+  if (rounds.length === 0) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⛳</div>
+        <h2>Welcome to GolfIQ</h2>
+        <p>Your personal golf statistics analyzer. Start by entering your first round to unlock detailed analytics, strokes gained metrics, handicap tracking, and personalized practice recommendations.</p>
+        <br>
+        <button class="btn btn-primary" onclick="showSection('enter')">➕ Enter Your First Round</button>
+      </div>`;
+    return;
+  }
+
+  const latest = rounds[rounds.length - 1];
+  const stats = calcStats(latest);
+  const hdcp = calcHandicapIndex(rounds);
+  const bench = getBenchmarkForHdcp(hdcp || 20);
+
+  // SG estimates
+  const sgPutting = stats.sgPutting;
+  const sgOTT = +(((stats.fwyPct - bench.fwy) / 100) * 0.8 + (stats.totalPenalties > 2 ? -0.5 : 0)).toFixed(2);
+  const sgApp = +(((stats.girPct - bench.gir) / 100) * 1.2).toFixed(2);
+  const sgATG = +(((stats.scramblingPct - bench.scrambling) / 100) * 0.6).toFixed(2);
+  const sgTTG = +(sgOTT + sgApp + sgATG).toFixed(2);
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div class="card-title" style="margin-bottom:4px">📊 Latest Round — ${latest.course}</div>
+          <div style="font-size:0.85rem;color:var(--grey-500)">${latest.date} · ${latest.tees} Tees · ${latest.weather}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:2.5rem;font-weight:900;font-family:'Playfair Display',serif;color:var(--green-dark)">${stats.totalStrokes}</div>
+          <div style="font-size:0.9rem;color:var(--grey-500)">${stats.totalStrokes - stats.totalPar > 0 ? '+' : ''}${stats.totalStrokes - stats.totalPar} vs par · Diff: ${stats.differential.toFixed(1)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card ${stats.girPct >= bench.gir ? '' : stats.girPct >= bench.gir*0.8 ? 'avg' : 'bad'}">
+        <div class="metric-value">${stats.girPct.toFixed(0)}%</div>
+        <div class="metric-label" data-tooltip="Greens in Regulation — hitting the green in par minus 2 shots">GIR %</div>
+        <div class="metric-sub">Bench: ${bench.gir}%</div>
+      </div>
+      <div class="metric-card ${stats.fwyPct >= bench.fwy ? '' : stats.fwyPct >= bench.fwy*0.8 ? 'avg' : 'bad'}">
+        <div class="metric-value">${stats.fwyPct.toFixed(0)}%</div>
+        <div class="metric-label" data-tooltip="Fairways Hit % on par 4s and 5s">Fairways %</div>
+        <div class="metric-sub">Bench: ${bench.fwy}%</div>
+      </div>
+      <div class="metric-card ${stats.totalPutts <= bench.puttsRound ? '' : stats.totalPutts <= bench.puttsRound*1.05 ? 'avg' : 'bad'}">
+        <div class="metric-value">${stats.totalPutts}</div>
+        <div class="metric-label" data-tooltip="Total putts for the round">Total Putts</div>
+        <div class="metric-sub">Bench: ${bench.puttsRound}</div>
+      </div>
+      <div class="metric-card ${stats.puttsPerGIR <= bench.puttsGIR ? '' : stats.puttsPerGIR <= bench.puttsGIR*1.05 ? 'avg' : 'bad'}">
+        <div class="metric-value">${stats.puttsPerGIR.toFixed(2)}</div>
+        <div class="metric-label" data-tooltip="Average putts on holes where you hit GIR — most important putting metric">Putts/GIR</div>
+        <div class="metric-sub">Bench: ${bench.puttsGIR}</div>
+      </div>
+      <div class="metric-card ${stats.scramblingPct >= bench.scrambling ? '' : stats.scramblingPct >= bench.scrambling*0.8 ? 'avg' : 'bad'}">
+        <div class="metric-value">${stats.scramblingPct.toFixed(0)}%</div>
+        <div class="metric-label" data-tooltip="Made par or better after missing the GIR">Scrambling</div>
+        <div class="metric-sub">Bench: ${bench.scrambling}%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">${hdcp !== null ? hdcp : '–'}</div>
+        <div class="metric-label">Handicap Index</div>
+        <div class="metric-sub">${rounds.length} round${rounds.length!==1?'s':''} saved</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="card-title">📈 Strokes Gained Summary</div>
+      <div class="card-subtitle">Compared to a scratch golfer baseline</div>
+      ${sgBar('SG: Putting', sgPutting, 'How many putts saved vs expected')}
+      ${sgBar('SG: Off the Tee', sgOTT, 'Tee shot performance vs baseline')}
+      ${sgBar('SG: Approach', sgApp, 'Iron/approach shot quality')}
+      ${sgBar('SG: Around Green', sgATG, 'Short game performance')}
+      ${sgBar('SG: Total Tee-to-Green', sgTTG, 'All non-putting SG combined')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 Scoring Distribution</div>
+      <canvas id="canvas-scoring" height="200"></canvas>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">🏆 Handicap</div>
+        <div style="font-size:3rem;font-weight:900;font-family:'Playfair Display',serif;color:var(--green-dark);text-align:center;padding:10px 0">${hdcp !== null ? hdcp : '–'}</div>
+        <div style="text-align:center;font-size:0.85rem;color:var(--grey-500)">Current Index (WHS)</div>
+        <div style="text-align:center;margin-top:10px">
+          <div style="font-size:0.9rem">Course Handicap: <strong>${hdcp !== null ? Math.round(hdcp * (latest.slope/113) + (latest.rating - latest.coursePar)) : '–'}</strong></div>
+          <div style="font-size:0.85rem;color:var(--grey-500)">for ${latest.course}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Round Highlights</div>
+        <table class="data-table">
+          <tr><td>Score vs Par</td><td class="${stats.totalStrokes-stats.totalPar>0?'negative':'positive'}">${stats.totalStrokes - stats.totalPar > 0 ? '+' : ''}${stats.totalStrokes - stats.totalPar}</td></tr>
+          <tr><td>Birdies</td><td class="positive">${stats.scoring.birdie}</td></tr>
+          <tr><td>Eagles</td><td class="positive">${stats.scoring.eagle}</td></tr>
+          <tr><td>Bogeys</td><td>${stats.scoring.bogey}</td></tr>
+          <tr><td>Double+</td><td class="negative">${stats.scoring.double + stats.scoring.other}</td></tr>
+          <tr><td>1-Putts</td><td class="positive">${stats.onePutts}</td></tr>
+          <tr><td>3-Putts</td><td class="${stats.threePutts>2?'negative':''}"">${stats.threePutts}</td></tr>
+          <tr><td>Penalties</td><td class="${stats.totalPenalties>2?'negative':''}">${stats.totalPenalties}</td></tr>
+        </table>
+      </div>
+    </div>
+  `;
+
+  // Draw scoring chart
+  setTimeout(() => drawScoringChart(stats.scoring, 'canvas-scoring'), 50);
+}
+
+function sgBar(label, value, tooltip) {
+  const pct = Math.min(100, Math.max(0, Math.abs(value) * 20));
+  const pos = value >= 0;
+  return `
+    <div class="sg-bar-container">
+      <div class="sg-bar-label" data-tooltip="${tooltip}">
+        <span>${label}</span>
+        <span style="color:${pos?'var(--green-main)':'var(--red)'};font-weight:700">${pos?'+':''}${value}</span>
+      </div>
+      <div class="sg-bar-wrap">
+        <div class="sg-bar-fill ${pos?'sg-pos':'sg-neg'}" style="width:${pct}%">${Math.abs(value) > 0.5 ? (pos?'+':'')+value : ''}</div>
+      </div>
+      <div class="sg-interpretation">${sgInterpret(label, value)}</div>
+    </div>`;
+}
+
+function sgInterpret(label, value) {
+  if (label.includes('Putting')) {
+    if (value > 1) return '🟢 Excellent putting — significantly better than baseline';
+    if (value > 0) return '🟢 Above average putting for this round';
+    if (value > -1) return '🟡 Slightly below baseline — room to improve on the greens';
+    return '🔴 Putting is a significant weakness — focus practice here';
+  }
+  if (label.includes('Tee')) {
+    if (value > 0.5) return '🟢 Strong tee shots — hitting fairways and avoiding trouble';
+    if (value > -0.5) return '🟡 Average off the tee — some fairways but inconsistent';
+    return '🔴 Tee shots costing you strokes — driver accuracy needs work';
+  }
+  if (label.includes('Approach')) {
+    if (value > 0.5) return '🟢 Iron play is a strength — hitting greens consistently';
+    if (value > -0.5) return '🟡 Average approach play — GIR percentage near benchmark';
+    return '🔴 Approach shots are a weakness — missing too many greens';
+  }
+  if (value > 0.3) return '🟢 Above average performance in this category';
+  if (value > -0.3) return '🟡 Near baseline average for this category';
+  return '🔴 Below baseline — targeted practice recommended';
+}
+
+// ========== IRON PLAY ==========
+function renderIronPlay(rounds) {
+  const el = document.getElementById('ironplay-content');
+  if (rounds.length === 0) { el.innerHTML = emptyState(); return; }
+
+  const latest = rounds[rounds.length - 1];
+  const stats = calcStats(latest);
+  const hdcp = calcHandicapIndex(rounds) || 20;
+  const bench = getBenchmarkForHdcp(hdcp);
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">🎯 Iron Play Analysis</div>
+      <div class="two-col">
+        <div>
+          <h3 style="margin-bottom:12px;color:var(--green-dark)">GIR by Par Type</h3>
+          <table class="data-table">
+            <thead><tr><th>Par Type</th><th>GIR %</th><th>Benchmark</th><th>Rating</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Par 3s</td>
+                <td class="${stats.girPar3 >= bench.gir ? 'positive' : 'negative'}">${stats.girPar3.toFixed(0)}%</td>
+                <td>${bench.gir}%</td>
+                <td>${ratingBadge(stats.girPar3, bench.gir)}</td>
+              </tr>
+              <tr>
+                <td>Par 4s</td>
+                <td class="${stats.girPar4 >= bench.gir*0.9 ? 'positive' : 'negative'}">${stats.girPar4.toFixed(0)}%</td>
+                <td>${(bench.gir*0.9).toFixed(0)}%</td>
+                <td>${ratingBadge(stats.girPar4, bench.gir*0.9)}</td>
+              </tr>
+              <tr>
+                <td>Par 5s</td>
+                <td class="${stats.girPar5 >= bench.gir*1.2 ? 'positive' : 'negative'}">${stats.girPar5.toFixed(0)}%</td>
+                <td>${(bench.gir*1.2).toFixed(0)}%</td>
+                <td>${ratingBadge(stats.girPar5, bench.gir*1.2)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3 style="margin-bottom:12px;color:var(--green-dark)">GIR Impact on Scoring</h3>
+          <table class="data-table">
+            <tr><th>Metric</th><th>Value</th></tr>
+            <tr><td>Scoring on GIR holes</td><td class="positive">${stats.scoreOnGIR > 0 ? '+' : ''}${stats.scoreOnGIR.toFixed(2)} vs par</td></tr>
+            <tr><td>Scoring on non-GIR holes</td><td class="negative">+${stats.scoreOnNonGIR.toFixed(2)} vs par</td></tr>
+            <tr><td>Score difference</td><td><strong>${(stats.scoreOnNonGIR - stats.scoreOnGIR).toFixed(2)} strokes/hole</strong></td></tr>
+            <tr><td>Birdie conv. on GIR</td><td>${stats.birdieConvGIR.toFixed(0)}%</td></tr>
+            <tr><td>Avg putts on GIR</td><td>${stats.puttsPerGIR.toFixed(2)}</td></tr>
+            <tr><td>Approach quality score</td><td><strong>${stats.aqScore.toFixed(0)}/100</strong></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 GIR % vs Handicap Benchmarks</div>
+      <div class="hole-table-wrap">
+        <table class="bench-table">
+          <thead><tr><th>Metric</th><th class="you-col">Your Stats</th><th>Scratch</th><th>5 Hdcp</th><th>10 Hdcp</th><th>15 Hdcp</th><th>20 Hdcp</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Overall GIR %</td>
+              <td class="you-col">${stats.girPct.toFixed(0)}%</td>
+              <td>${BENCHMARKS.scratch.gir}%</td><td>${BENCHMARKS[5].gir}%</td>
+              <td>${BENCHMARKS[10].gir}%</td><td>${BENCHMARKS[15].gir}%</td><td>${BENCHMARKS[20].gir}%</td>
+            </tr>
+            <tr>
+              <td>Birdie Conv on GIR</td>
+              <td class="you-col">${stats.birdieConvGIR.toFixed(0)}%</td>
+              <td>30%</td><td>24%</td><td>18%</td><td>12%</td><td>8%</td>
+            </tr>
+            <tr>
+              <td>Putts per GIR</td>
+              <td class="you-col">${stats.puttsPerGIR.toFixed(2)}</td>
+              <td>${BENCHMARKS.scratch.puttsGIR}</td><td>${BENCHMARKS[5].puttsGIR}</td>
+              <td>${BENCHMARKS[10].puttsGIR}</td><td>${BENCHMARKS[15].puttsGIR}</td><td>${BENCHMARKS[20].puttsGIR}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🕸️ Iron Play Radar Chart</div>
+      <canvas id="canvas-radar" width="400" height="400" style="max-width:400px;margin:0 auto"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 Personalized Iron Play Insight</div>
+      <div class="tip-box">${ironInsight(stats, hdcp, bench)}</div>
+    </div>
+  `;
+
+  setTimeout(() => drawRadarChart(stats, bench), 50);
+}
+
+function ironInsight(stats, hdcp, bench) {
+  let tips = [];
+  if (stats.girPct >= bench.gir * 1.1) {
+    tips.push(`Your GIR% of <strong>${stats.girPct.toFixed(0)}%</strong> is well above average for a ${hdcp.toFixed(0)} handicap. Great ball striking!`);
+  } else if (stats.girPct >= bench.gir) {
+    tips.push(`Your GIR% of <strong>${stats.girPct.toFixed(0)}%</strong> is on benchmark for your handicap — solid iron play.`);
+  } else {
+    tips.push(`Your GIR% of <strong>${stats.girPct.toFixed(0)}%</strong> is below the ${bench.gir}% benchmark for your handicap. Focus on approach shot consistency.`);
+  }
+  if (stats.birdieConvGIR < 15 && stats.girPct >= bench.gir) {
+    tips.push(`Your birdie conversion rate on GIR holes is only <strong>${stats.birdieConvGIR.toFixed(0)}%</strong> — this suggests a putting issue rather than an iron play problem.`);
+  }
+  if (stats.puttsPerGIR > bench.puttsGIR + 0.1) {
+    tips.push(`With <strong>${stats.puttsPerGIR.toFixed(2)} putts/GIR</strong>, you're losing strokes on the greens after good approach shots. Lag putting practice could be valuable.`);
+  }
+  return tips.join(' ');
+}
+
+function ratingBadge(val, bench) {
+  if (val >= bench * 1.15) return '<span class="badge badge-elite">Elite</span>';
+  if (val >= bench) return '<span class="badge badge-above">Good</span>';
+  if (val >= bench * 0.8) return '<span class="badge badge-average">Average</span>';
+  return '<span class="badge badge-struggling">Needs Work</span>';
+}
+
+// ========== TEE SHOTS ==========
+function renderTeeShots(rounds) {
+  const el = document.getElementById('teeshots-content');
+  if (rounds.length === 0) { el.innerHTML = emptyState(); return; }
+
+  const latest = rounds[rounds.length - 1];
+  const stats = calcStats(latest);
+  const hdcp = calcHandicapIndex(rounds) || 20;
+  const bench = getBenchmarkForHdcp(hdcp);
+
+  let teeRating = 'Struggling';
+  let teeRatingClass = 'badge-struggling';
+  if (stats.fwyPct >= bench.fwy * 1.15) { teeRating = 'Elite'; teeRatingClass = 'badge-elite'; }
+  else if (stats.fwyPct >= bench.fwy) { teeRating = 'Solid'; teeRatingClass = 'badge-above'; }
+  else if (stats.fwyPct >= bench.fwy * 0.8) { teeRating = 'Average'; teeRatingClass = 'badge-average'; }
+  else if (stats.fwyPct >= bench.fwy * 0.6) { teeRating = 'Inconsistent'; teeRatingClass = 'badge-below'; }
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div class="card-title" style="margin:0">🏌️ Tee Shot Analysis</div>
+        <span class="badge ${teeRatingClass}">Tee Shot Rating: ${teeRating}</span>
+      </div>
+      <br>
+      <div class="two-col">
+        <div>
+          <table class="data-table">
+            <tr><th>Metric</th><th>Your Round</th><th>Benchmark</th></tr>
+            <tr>
+              <td>Fairway Hit %</td>
+              <td class="${stats.fwyPct >= bench.fwy ? 'positive' : 'negative'}">${stats.fwyPct.toFixed(0)}%</td>
+              <td>${bench.fwy}%</td>
+            </tr>
+            <tr><td>Fairways Hit</td><td>${stats.fwyHit} of ${stats.fwyHoles}</td><td>–</td></tr>
+            <tr><td>Total Penalties</td><td class="${stats.totalPenalties > 2 ? 'negative' : ''}">${stats.totalPenalties}</td><td>≤ 2</td></tr>
+            <tr><td>Score (fwy hit)</td><td class="positive">${stats.scoreFwyHit > 0 ? '+' : ''}${stats.scoreFwyHit.toFixed(2)}/hole</td><td>–</td></tr>
+            <tr><td>Score (fwy missed)</td><td class="negative">+${stats.scoreFwyMiss.toFixed(2)}/hole</td><td>–</td></tr>
+            <tr><td>Fairway impact</td><td><strong>${(stats.scoreFwyMiss - stats.scoreFwyHit).toFixed(2)} strokes/hole</strong></td><td>–</td></tr>
+          </table>
+        </div>
+        <div>
+          <h3 style="color:var(--green-dark);margin-bottom:12px">Driving Distance</h3>
+          ${stats.avgDrive > 0 ? `
+          <table class="data-table">
+            <tr><td>Average Drive</td><td><strong>${stats.avgDrive.toFixed(0)} yds</strong></td></tr>
+            <tr><td>Longest Drive</td><td>${stats.maxDrive} yds</td></tr>
+            <tr><td>Shortest Drive</td><td>${stats.minDrive} yds</td></tr>
+          </table>` : '<p style="color:var(--grey-500);font-size:0.85rem">No driving distance data entered for this round.</p>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Fairway % vs Benchmarks</div>
+      <table class="bench-table">
+        <thead><tr><th>Metric</th><th class="you-col">Your Stats</th><th>Scratch</th><th>5 Hdcp</th><th>10 Hdcp</th><th>15 Hdcp</th><th>20 Hdcp</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Fairway %</td>
+            <td class="you-col">${stats.fwyPct.toFixed(0)}%</td>
+            <td>${BENCHMARKS.scratch.fwy}%</td><td>${BENCHMARKS[5].fwy}%</td>
+            <td>${BENCHMARKS[10].fwy}%</td><td>${BENCHMARKS[15].fwy}%</td><td>${BENCHMARKS[20].fwy}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 Personalized Tee Shot Insight</div>
+      <div class="tip-box">${teeInsight(stats, hdcp, bench)}</div>
+    </div>
+  `;
+}
+
+function teeInsight(stats, hdcp, bench) {
+  const diff = (stats.scoreFwyMiss - stats.scoreFwyHit).toFixed(1);
+  let msg = `You hit <strong>${stats.fwyPct.toFixed(0)}%</strong> of fairways. `;
+  if (stats.fwyPct >= bench.fwy * 1.1) msg += 'That\'s excellent for your handicap — tee shot accuracy is a real strength. ';
+  else if (stats.fwyPct >= bench.fwy) msg += 'That\'s on benchmark for your handicap level. ';
+  else msg += `The benchmark for a ${hdcp.toFixed(0)} handicap is ${bench.fwy}% — there\'s room to improve here. `;
+
+  if (stats.fwyHoles > 2) {
+    msg += `When you hit the fairway, your scoring is <strong>${stats.scoreFwyHit > 0 ? '+' : ''}${stats.scoreFwyHit.toFixed(2)}</strong> per hole vs <strong>+${stats.scoreFwyMiss.toFixed(2)}</strong> when you miss — a difference of <strong>${diff} strokes per hole</strong>. `;
+    if (parseFloat(diff) > 1.2) msg += 'Improving your fairway percentage would have a major impact on your scores.';
+    else msg += 'Fairway accuracy makes a moderate difference for you.';
+  }
+  if (stats.totalPenalties > 3) msg += ` <strong>${stats.totalPenalties} penalties</strong> this round — reducing OB and water balls would save significant strokes.`;
+  return msg;
+}
+
+// ========== PUTTING ==========
+function renderPutting(rounds) {
+  const el = document.getElementById('putting-content');
+  if (rounds.length === 0) { el.innerHTML = emptyState(); return; }
+
+  const latest = rounds[rounds.length - 1];
+  const stats = calcStats(latest);
+  const hdcp = calcHandicapIndex(rounds) || 20;
+  const bench = getBenchmarkForHdcp(hdcp);
+
+  const onePuttPct = (stats.onePutts / 18 * 100).toFixed(0);
+  const threePuttPct = (stats.threePutts / 18 * 100).toFixed(0);
+
+  let puttRating = 'Struggling';
+  let puttRatingClass = 'badge-struggling';
+  if (stats.puttsPerGIR <= bench.puttsGIR * 0.97) { puttRating = 'Elite'; puttRatingClass = 'badge-elite'; }
+  else if (stats.puttsPerGIR <= bench.puttsGIR) { puttRating = 'Solid'; puttRatingClass = 'badge-above'; }
+  else if (stats.puttsPerGIR <= bench.puttsGIR * 1.05) { puttRating = 'Average'; puttRatingClass = 'badge-average'; }
+  else if (stats.puttsPerGIR <= bench.puttsGIR * 1.1) { puttRating = 'Inconsistent'; puttRatingClass = 'badge-below'; }
+
+  const sgpRows = stats.sgpPerHole.map(sg => `
+    <tr>
+      <td>${sg.h}</td>
+      <td>${sg.putts}</td>
+      <td>${sg.expected}</td>
+      <td class="${sg.sg >= 0 ? 'positive' : 'negative'}">${sg.sg >= 0 ? '+' : ''}${sg.sg}</td>
+      <td>${stats.sgpPerHole.slice(0,sg.h).reduce((a,s)=>a+s.sg,0).toFixed(2)}</td>
+    </tr>`).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div class="card-title" style="margin:0">🎯 Putting Analysis</div>
+        <span class="badge ${puttRatingClass}">Putting Rating: ${puttRating}</span>
+      </div>
+      <br>
+      <div class="metrics-grid">
+        <div class="metric-card ${stats.totalPutts <= bench.puttsRound ? '' : 'bad'}">
+          <div class="metric-value">${stats.totalPutts}</div>
+          <div class="metric-label">Total Putts</div>
+          <div class="metric-sub">Bench: ${bench.puttsRound}</div>
+        </div>
+        <div class="metric-card ${stats.puttsPerGIR <= bench.puttsGIR ? '' : 'bad'}">
+          <div class="metric-value">${stats.puttsPerGIR.toFixed(2)}</div>
+          <div class="metric-label" data-tooltip="Most important putting benchmark">Putts/GIR</div>
+          <div class="metric-sub">Bench: ${bench.puttsGIR}</div>
+        </div>
+        <div class="metric-card ${stats.onePutts >= 4 ? '' : 'avg'}">
+          <div class="metric-value">${onePuttPct}%</div>
+          <div class="metric-label">1-Putt Rate</div>
+          <div class="metric-sub">Bench: ${bench.onePuttPct}%</div>
+        </div>
+        <div class="metric-card ${stats.threePutts <= 1 ? '' : stats.threePutts <= 3 ? 'avg' : 'bad'}">
+          <div class="metric-value">${threePuttPct}%</div>
+          <div class="metric-label">3-Putt Rate</div>
+          <div class="metric-sub">Bench: ${bench.threePuttPct}%</div>
+        </div>
+        <div class="metric-card ${stats.sgPutting >= 0 ? '' : 'bad'}">
+          <div class="metric-value">${stats.sgPutting >= 0 ? '+' : ''}${stats.sgPutting}</div>
+          <div class="metric-label">SG: Putting</div>
+          <div class="metric-sub">vs scratch</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Putting Benchmark Comparison</div>
+      <div class="hole-table-wrap">
+        <table class="bench-table">
+          <thead><tr><th>Metric</th><th class="you-col">Your Stats</th><th>Scratch</th><th>5 Hdcp</th><th>10 Hdcp</th><th>15 Hdcp</th><th>20 Hdcp</th></tr></thead>
+          <tbody>
+            <tr><td>Putts/Round</td><td class="you-col">${stats.totalPutts}</td>
+              <td>${BENCHMARKS.scratch.puttsRound}</td><td>${BENCHMARKS[5].puttsRound}</td>
+              <td>${BENCHMARKS[10].puttsRound}</td><td>${BENCHMARKS[15].puttsRound}</td><td>${BENCHMARKS[20].puttsRound}</td></tr>
+            <tr><td>Putts/GIR</td><td class="you-col">${stats.puttsPerGIR.toFixed(2)}</td>
+              <td>${BENCHMARKS.scratch.puttsGIR}</td><td>${BENCHMARKS[5].puttsGIR}</td>
+              <td>${BENCHMARKS[10].puttsGIR}</td><td>${BENCHMARKS[15].puttsGIR}</td><td>${BENCHMARKS[20].puttsGIR}</td></tr>
+            <tr><td>3-Putt %</td><td class="you-col">${threePuttPct}%</td>
+              <td>${BENCHMARKS.scratch.threePuttPct}%</td><td>${BENCHMARKS[5].threePuttPct}%</td>
+              <td>${BENCHMARKS[10].threePuttPct}%</td><td>${BENCHMARKS[15].threePuttPct}%</td><td>${BENCHMARKS[20].threePuttPct}%</td></tr>
+            <tr><td>1-Putt %</td><td class="you-col">${onePuttPct}%</td>
+              <td>${BENCHMARKS.scratch.onePuttPct}%</td><td>${BENCHMARKS[5].onePuttPct}%</td>
+              <td>${BENCHMARKS[10].onePuttPct}%</td><td>${BENCHMARKS[15].onePuttPct}%</td><td>${BENCHMARKS[20].onePuttPct}%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">📊 Putts Distribution</div>
+        <canvas id="canvas-putts" height="200"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">📈 SG: Putting by Hole</div>
+        <div class="hole-table-wrap">
+          <table class="data-table" style="font-size:0.78rem">
+            <thead><tr><th>Hole</th><th>Putts</th><th>Expected</th><th>SG</th><th>Running</th></tr></thead>
+            <tbody>${sgpRows}</tbody>
+            <tfoot><tr style="font-weight:700;background:var(--green-pale)">
+              <td colspan="3">Total SG: Putting</td>
+              <td class="${stats.sgPutting>=0?'positive':'negative'}">${stats.sgPutting>=0?'+':''}${stats.sgPutting}</td>
+              <td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 Personalized Putting Advice</div>
+      <div class="tip-box">${puttingInsight(stats, hdcp, bench)}</div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    drawPuttsDistChart(stats, 'canvas-putts');
+  }, 50);
+}
+
+function puttingInsight(stats, hdcp, bench) {
+  let tips = [];
+  if (stats.totalPutts <= bench.puttsRound - 2) tips.push(`Outstanding putting round with only <strong>${stats.totalPutts} total putts</strong> — significantly below the ${bench.puttsRound} benchmark.`);
+  else if (stats.totalPutts > bench.puttsRound + 3) tips.push(`<strong>${stats.totalPutts} total putts</strong> is above benchmark (${bench.puttsRound}) — putting is costing you strokes.`);
+
+  if (stats.threePutts > 2) tips.push(`<strong>${stats.threePutts} three-putts</strong> this round cost you at least ${stats.threePutts} extra strokes. Focus on lag putting from long range to improve distance control.`);
+  if (stats.onePutts >= 5) tips.push(`<strong>${stats.onePutts} one-putts</strong> is excellent — strong performance around the hole.`);
+
+  if (stats.puttsPerGIR > bench.puttsGIR + 0.15) {
+    tips.push(`Your <strong>${stats.puttsPerGIR.toFixed(2)} putts/GIR</strong> is above benchmark (${bench.puttsGIR}) — work on 20-30ft lag putts to reduce 3-putt frequency.`);
+  } else if (stats.puttsPerGIR <= bench.puttsGIR - 0.1) {
+    tips.push(`Excellent <strong>${stats.puttsPerGIR.toFixed(2)} putts/GIR</strong> — converting your GIR opportunities very efficiently.`);
+  }
+
+  if (tips.length === 0) tips.push(`Your putting stats are near benchmark for a ${hdcp.toFixed(0)} handicap. Continue focusing on 10-20ft range to improve 1-putt conversions.`);
+  return tips.join(' ');
+}
+
+// ========== TRENDS ==========
+function renderTrends(rounds) {
+  const el = document.getElementById('trends-content');
+  if (rounds.length < 2) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📈</div>
+      <h2>Not Enough Data Yet</h2>
+      <p>Save at least 2 rounds to see trend analysis. Come back after your next round!</p>
+    </div>`;
+    return;
+  }
+
+  const allStats = rounds.map(r => ({ ...calcStats(r), date: r.date, course: r.course, id: r.id }));
+  const hdcp = calcHandicapIndex(rounds);
+
+  const avgGIR = allStats.reduce((a,s) => a+s.girPct, 0) / allStats.length;
+  const avgFwy = allStats.reduce((a,s) => a+s.fwyPct, 0) / allStats.length;
+  const avgPutts = allStats.reduce((a,s) => a+s.totalPutts, 0) / allStats.length;
+  const avgSGP = allStats.reduce((a,s) => a+s.sgPutting, 0) / allStats.length;
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-title">📈 Score Trend</div>
+      <canvas id="canvas-score-trend" height="220"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Rolling Averages</div>
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-value">${avgGIR.toFixed(0)}%</div><div class="metric-label">Avg GIR %</div></div>
+        <div class="metric-card"><div class="metric-value">${avgFwy.toFixed(0)}%</div><div class="metric-label">Avg Fairways %</div></div>
+        <div class="metric-card"><div class="metric-value">${avgPutts.toFixed(1)}</div><div class="metric-label">Avg Putts/Round</div></div>
+        <div class="metric-card"><div class="metric-value">${avgSGP >= 0 ? '+' : ''}${avgSGP.toFixed(2)}</div><div class="metric-label">Avg SG: Putting</div></div>
+        <div class="metric-card"><div class="metric-value">${hdcp}</div><div class="metric-label">Handicap Index</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Round History</div>
+      <div class="hole-table-wrap">
+        <table class="history-table">
+          <thead><tr>
+            <th>Date</th><th>Course</th><th>Score</th>
+            <th>+/-</th><th>GIR%</th><th>Fwy%</th>
+            <th>Putts</th><th>Diff</th><th>Action</th>
+          </tr></thead>
+          <tbody>
+            ${allStats.map(s => `
+              <tr>
+                <td>${s.date}</td>
+                <td>${rounds.find(r=>r.id===s.id)?.course||'–'}</td>
+                <td><strong>${s.totalStrokes}</strong></td>
+                <td class="${s.totalStrokes-s.totalPar>0?'negative':'positive'}">${s.totalStrokes-s.totalPar>0?'+':''}${s.totalStrokes-s.totalPar}</td>
+                <td>${s.girPct.toFixed(0)}%</td>
+                <td>${s.fwyPct.toFixed(0)}%</td>
+                <td>${s.totalPutts}</td>
+                <td>${s.differential.toFixed(1)}</td>
+                <td><button class="btn btn-danger btn-sm" onclick="deleteRound(${s.id})">Delete</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => drawScoreTrend(allStats, 'canvas-score-trend'), 50);
+}
+
+// ========== PRACTICE PLAN ==========
+function renderPractice(rounds) {
+  const el = document.getElementById('practice-content');
+  if (rounds.length === 0) { el.innerHTML = emptyState(); return; }
+
+  const latest = rounds[rounds.length - 1];
+  const stats = calcStats(latest);
+  const hdcp = calcHandicapIndex(rounds) || 20;
+  const bench = getBenchmarkForHdcp(hdcp);
+
+  // Rank weaknesses
+  const weaknesses = [];
+  const girGap = bench.gir - stats.girPct;
+  const fwyGap = bench.fwy - stats.fwyPct;
+  const puttGap = stats.totalPutts - bench.puttsRound;
+  const threePuttGap = (stats.threePutts / 18 * 100) - bench.threePuttPct;
+  const scramblingGap = bench.scrambling - stats.scramblingPct;
+
+  if (girGap > 10) weaknesses.push({
+    score: girGap, area: 'Iron Play / GIR',
+    problem: `Your GIR% of ${stats.girPct.toFixed(0)}% is ${girGap.toFixed(0)} percentage points below the benchmark of ${bench.gir}% for your handicap.`,
+    drill: 'Set up alignment sticks at your target distance. Hit 50-ball blocks to a specific distance wedge/iron, focusing on solid contact and consistent ball-striking. Track how many land on the green.',
+    target: `Aim to reach ${(stats.girPct + 8).toFixed(0)}% GIR in your next 5 rounds`
+  });
+
+  if (puttGap > 2) weaknesses.push({
+    score: puttGap * 5, area: 'Putting Distance Control',
+    problem: `${stats.totalPutts} total putts is above benchmark (${bench.puttsRound}). Your 3-putt rate of ${(stats.threePutts/18*100).toFixed(0)}% suggests distance control issues from long range.`,
+    drill: 'Gate drill: Place two tees 4" apart just past the hole. Practice 30-40ft lag putts from multiple directions, aiming to roll within 3 feet. Spend 20 minutes per session on this.',
+    target: `Aim for 3-putt rate below ${bench.threePuttPct + 3}%`
+  });
+
+  if (fwyGap > 10) weaknesses.push({
+    score: fwyGap, area: 'Driving Accuracy',
+    problem: `Fairway % of ${stats.fwyPct.toFixed(0)}% is ${fwyGap.toFixed(0)} points below benchmark (${bench.fwy}%). Missing fairways is costing ${(stats.scoreFwyMiss - stats.scoreFwyHit).toFixed(1)} extra strokes per hole.`,
+    drill: 'Alignment drill: Place a club on the ground pointing at your target. Focus on hitting to a specific corridor (imagine two trees as boundaries). Choke down 2" and use a 3/4 swing to improve accuracy.',
+    target: `Improve fairway % to ${(stats.fwyPct + 8).toFixed(0)}%`
+  });
+
+  if (scramblingGap > 15) weaknesses.push({
+    score: scramblingGap, area: 'Short Game / Scrambling',
+    problem: `Scrambling at ${stats.scramblingPct.toFixed(0)}% is below the ${bench.scrambling}% benchmark. Getting up-and-down after missing the green is crucial for scoring.`,
+    drill: 'Pressure chipping drill: Set up 10 balls at various distances (5-40 yds) from the green. Try to make par on each hole — chip then putt. Compete against yourself to make par 7+ times out of 10.',
+    target: `Reach ${(stats.scramblingPct + 12).toFixed(0)}% scrambling in next 5 rounds`
+  });
+
+  if (stats.sgPutting < -1) weaknesses.push({
+    score: Math.abs(stats.sgPutting * 10), area: 'Short Putting',
+    problem: `SG: Putting of ${stats.sgPutting} indicates significant strokes lost on the greens. Short putts (4-8 feet) may be the area to target.`,
+    drill: 'Circle drill: Place 8 balls in a circle 4 feet from the hole. Make all 8 without missing. When you miss, start over. Do 3 sets. This builds confidence and routine under pressure.',
+    target: 'SG: Putting above -0.5 in next round'
+  });
+
+  weaknesses.sort((a,b) => b.score - a.score);
+  const top3 = weaknesses.slice(0, 3);
+
+  // If no major weaknesses
+  if (top3.length === 0) {
+    top3.push({
+      area: 'Fine-Tuning Your Game',
+      problem: 'Your stats are tracking near or above benchmark across all categories. Now is the time to work on the details.',
+      drill: 'Practice your pre-shot routine and mental game. On the range, simulate on-course scenarios: pressure shots, different lies, and visualizing each shot before hitting.',
+      target: 'Maintain current performance level across all stats'
+    });
+  }
+
+  // Summary card
+  const summaryItems = top3.map(w => w.area).join(', ');
+
+  el.innerHTML = `
+    <div class="summary-week">
+      <h2>🗓️ This Week's Practice Focus</h2>
+      <p>Based on your latest round analysis, your top priorities are: <strong>${summaryItems}</strong>. Here's your personalized practice plan with specific drills and targets.</p>
+    </div>
+
+    ${top3.map((w, i) => `
+      <div class="practice-item">
+        <div class="practice-rank">${i + 1}</div>
+        <h3>${w.area}</h3>
+        <p><strong>The Problem:</strong> ${w.problem}</p>
+        <p style="margin-top:10px"><strong>The Drill:</strong> ${w.drill}</p>
+        <div class="target-metric">🎯 Target: ${w.target}</div>
+      </div>`).join('')}
+
+    <div class="card">
+      <div class="card-title">💡 Golf Wisdom for Your Level</div>
+      ${hdcpTips(hdcp)}
+    </div>
+  `;
+}
+
+function hdcpTips(hdcp) {
+  if (hdcp <= 5) {
+    return `<div class="tip-box">At a single-digit handicap, marginal gains matter. Focus on eliminating the <strong>one or two big numbers</strong> per round that inflate your score. Statistically, your fastest improvement comes from converting more GIR holes into birdies rather than just accumulating more GIRs.</div>`;
+  }
+  if (hdcp <= 12) {
+    return `<div class="tip-box">The biggest difference between a 10 and 5 handicap is <strong>avoiding doubles and triples</strong>. Work on course management — when trouble is in play, choose a safer target. Good decision-making off the tee will lower your scores faster than any technical improvement.</div>`;
+  }
+  if (hdcp <= 18) {
+    return `<div class="tip-box">For mid-handicappers, <strong>consistent contact</strong> is the biggest lever. Focus on solid iron play to increase GIR %. Once you're hitting more greens, the scores will follow. Don't neglect putting practice — at this level, 3-putt avoidance alone can save 4-6 strokes per round.</div>`;
+  }
+  return `<div class="tip-box">The fastest way to improve is through the <strong>short game</strong>. Tour stats show that 60-65% of all shots are hit within 100 yards of the hole. Spending half your practice time chipping and putting will produce more improvement than hitting drivers on the range.</div>`;
+}
+
+// ========== CANVAS CHARTS ==========
+function drawScoringChart(scoring, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.parentElement.clientWidth;
+  const h = 200;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+
+  const data = [
+    { label: 'Eagle', value: scoring.eagle, color: '#c9a84c' },
+    { label: 'Birdie', value: scoring.birdie, color: '#1a5c38' },
+    { label: 'Par', value: scoring.par, color: '#4CAF50' },
+    { label: 'Bogey', value: scoring.bogey, color: '#e67e22' },
+    { label: 'Double', value: scoring.double, color: '#c0392b' },
+    { label: 'Other', value: scoring.other, color: '#8e44ad' },
+  ].filter(d => d.value > 0 || d.label === 'Par');
+
+  const maxVal = Math.max(...data.map(d => d.value), 1);
+  const barW = Math.floor((w - 60) / data.length) - 8;
+  const barMaxH = h - 60;
+  const startX = 40;
+
+  ctx.clearRect(0, 0, w, h);
+
+  data.forEach((d, i) => {
+    const barH = d.value > 0 ? Math.max(4, (d.value / maxVal) * barMaxH) : 0;
+    const x = startX + i * (barW + 8);
+    const y = h - 35 - barH;
+    ctx.fillStyle = d.color;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, barW, barH, 4) : ctx.rect(x, y, barW, barH);
+    ctx.fill();
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 14px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    if (d.value > 0) ctx.fillText(d.value, x + barW/2, y - 5);
+    ctx.font = '11px DM Sans, sans-serif';
+    ctx.fillStyle = '#666';
+    ctx.fillText(d.label, x + barW/2, h - 10);
+  });
+}
+
+function drawPuttsDistChart(stats, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.parentElement.clientWidth || 400;
+  const h = 200;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+
+  const data = [
+    { label: '1 Putt', value: stats.onePutts, color: '#1a5c38' },
+    { label: '2 Putts', value: stats.twoPutts, color: '#4CAF50' },
+    { label: '3+ Putts', value: stats.threePutts, color: '#c0392b' },
+  ];
+  const maxVal = Math.max(...data.map(d => d.value), 1);
+  const barW = 60; const gap = 40;
+  const barMaxH = h - 60;
+  const startX = (w - (data.length * (barW + gap) - gap)) / 2;
+  ctx.clearRect(0, 0, w, h);
+
+  data.forEach((d, i) => {
+    const barH = d.value > 0 ? Math.max(4, (d.value / maxVal) * barMaxH) : 2;
+    const x = startX + i * (barW + gap);
+    const y = h - 35 - barH;
+    ctx.fillStyle = d.color;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, barW, barH, 4) : ctx.rect(x, y, barW, barH);
+    ctx.fill();
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 15px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(d.value, x + barW/2, y - 5);
+    ctx.font = '12px DM Sans, sans-serif';
+    ctx.fillStyle = '#666';
+    ctx.fillText(d.label, x + barW/2, h - 10);
+  });
+}
+
+function drawRadarChart(stats, bench) {
+  const canvas = document.getElementById('canvas-radar');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const size = Math.min(canvas.parentElement.clientWidth, 400);
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  ctx.scale(dpr, dpr);
+
+  const cx = size / 2, cy = size / 2, r = size * 0.35;
+  const labels = ['GIR %', 'Birdie Conv', 'Putts/GIR', 'Scrambling', 'Up & Down'];
+  const playerVals = [
+    stats.girPct / 80,
+    stats.birdieConvGIR / 40,
+    Math.max(0, (2.3 - stats.puttsPerGIR) / 0.5),
+    stats.scramblingPct / 80,
+    stats.udPct / 80
+  ];
+  const benchVals = [
+    bench.gir / 80,
+    18 / 40,
+    Math.max(0, (2.3 - bench.puttsGIR) / 0.5),
+    bench.scrambling / 80,
+    50 / 80
+  ];
+
+  function getPoint(idx, val, total) {
+    const angle = (idx / total) * Math.PI * 2 - Math.PI / 2;
+    const rv = Math.min(1, Math.max(0, val)) * r;
+    return { x: cx + Math.cos(angle) * rv, y: cy + Math.sin(angle) * rv };
+  }
+
+  // Grid
+  ctx.strokeStyle = '#d4ddd4';
+  ctx.lineWidth = 1;
+  for (let lvl = 0.25; lvl <= 1; lvl += 0.25) {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(angle) * r * lvl;
+      const y = cy + Math.sin(angle) * r * lvl;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+  // Axes
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+    ctx.stroke();
+  }
+
+  // Benchmark polygon
+  ctx.beginPath();
+  benchVals.forEach((v, i) => {
+    const p = getPoint(i, v, 5);
+    i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(200,200,200,0.3)';
+  ctx.fill();
+  ctx.strokeStyle = '#999';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Player polygon
+  ctx.beginPath();
+  playerVals.forEach((v, i) => {
+    const p = getPoint(i, v, 5);
+    i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(26, 92, 56, 0.35)';
+  ctx.fill();
+  ctx.strokeStyle = '#1a5c38';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#333';
+  ctx.font = 'bold 12px DM Sans, sans-serif';
+  ctx.textAlign = 'center';
+  const labelR = r + 24;
+  labels.forEach((lbl, i) => {
+    const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    ctx.fillText(lbl, cx + Math.cos(angle) * labelR, cy + Math.sin(angle) * labelR + 4);
+  });
+
+  // Legend
+  ctx.font = '11px DM Sans, sans-serif';
+  ctx.fillStyle = '#1a5c38';
+  ctx.fillRect(cx - 55, size - 28, 12, 12);
+  ctx.fillStyle = '#333';
+  ctx.textAlign = 'left';
+  ctx.fillText('Your Stats', cx - 40, size - 18);
+  ctx.fillStyle = '#999';
+  ctx.fillRect(cx + 20, size - 28, 12, 12);
+  ctx.fillStyle = '#333';
+  ctx.fillText('Benchmark', cx + 35, size - 18);
+}
+
+function drawScoreTrend(allStats, canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.parentElement.clientWidth || 600;
+  const h = 220;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(dpr, dpr);
+
+  const scores = allStats.map(s => s.totalStrokes);
+  const maxS = Math.max(...scores) + 3;
+  const minS = Math.min(...scores) - 3;
+  const pad = { top: 20, bottom: 40, left: 45, right: 20 };
+  const gw = w - pad.left - pad.right;
+  const gh = h - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid lines
+  ctx.strokeStyle = '#e8f5e9';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.top + (i / 5) * gh;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+    const val = Math.round(maxS - (i / 5) * (maxS - minS));
+    ctx.fillStyle = '#888'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(val, pad.left - 5, y + 4);
+  }
+
+  // Line
+  ctx.strokeStyle = '#1a5c38';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  scores.forEach((s, i) => {
+    const x = pad.left + (i / (scores.length - 1)) * gw;
+    const y = pad.top + ((maxS - s) / (maxS - minS)) * gh;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Points
+  scores.forEach((s, i) => {
+    const x = pad.left + (i / (scores.length - 1)) * gw;
+    const y = pad.top + ((maxS - s) / (maxS - minS)) * gh;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a5c38'; ctx.fill();
+    ctx.fillStyle = '#333'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(s, x, y - 10);
+    // Date label
+    const d = allStats[i].date ? allStats[i].date.slice(5) : '';
+    ctx.font = '9px sans-serif'; ctx.fillStyle = '#888';
+    ctx.fillText(d, x, h - pad.bottom + 14);
+  });
+}
+
+// ========== HELPERS ==========
+function emptyState() {
+  return `<div class="empty-state">
+    <div class="empty-icon">⛳</div>
+    <h2>No Rounds Saved Yet</h2>
+    <p>Enter your first round to see detailed analytics and personalized insights!</p>
+    <br><button class="btn btn-primary" onclick="showSection('enter')">➕ Enter Round</button>
+  </div>`;
+}
+
+function isMobile() { return window.innerWidth <= 768; }
+
+// ========== SWIPE TO NAVIGATE HOLES ==========
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  const inEnterSection = document.getElementById('section-enter').classList.contains('active');
+  if (inEnterSection && isMobile() && Math.abs(dx) > 50) {
+    mobileHoleNav(dx < 0 ? 1 : -1);
+  }
+}, {passive:true});
+
+// ========== INIT ==========
+window.addEventListener('load', () => {
+  buildHoleTable();
+  document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+  // Build mobile hole card for hole 1
+  if (isMobile()) {
+    buildMobileHoleCard(1);
+  }
+  renderDashboard(getRounds());
+});
+
+window.addEventListener('resize', () => {
+  // Build mobile card if switching to mobile
+  if (isMobile() && document.getElementById('section-enter').classList.contains('active')) {
+    buildMobileHoleCard(currentMobileHole);
+  }
+  const active = document.querySelector('.section.active');
+  if (active) {
+    const name = active.id.replace('section-','');
+    renderSection(name);
+  }
+});
+</script>
+<!-- Register Service Worker -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('GolfIQ SW registered:', reg.scope))
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
